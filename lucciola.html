@@ -104,11 +104,12 @@ let lastU=0,at=0;const PO=new Map(); // quando ogni messaggio è comparso, per a
 /* messaggi sfocati: un tocco li mostra per 5 secondi */
 const SW=new Map();let EL=new Map();
 function reveal(i){const t=performance.now()+5000;SW.set(i,t);EL.get(i)?.classList.remove('bl');setTimeout(()=>{if(SW.get(i)===t){SW.delete(i);EL.get(i)?.classList.add('bl')}},5000)}
-function warn(u){const b=$('al');b.textContent=u>1?u+' nuovi messaggi':'Nuovo messaggio';b.className=!$('hud').hidden&&$('pause').hidden?'no':'';b.hidden=false;clearTimeout(at);at=setTimeout(()=>b.hidden=true,6000);dispatchEvent(new Event('avviso'))}
+function warn(u){dispatchEvent(new Event('avviso'))}
 function paint(){
   const a=[...M.values()].sort((x,y)=>x.t-y.t),on=!$('chat').hidden,log=$('log'),near=log.scrollHeight-log.scrollTop-log.clientHeight<140;
   if(on&&a.length){const n=Math.max(R.seen,...a.map(m=>m.t));if(n!==R.seen){R.seen=n;keep()}}
-  const u=a.filter(m=>m.by!==R.id&&m.t>R.seen).length;document.querySelectorAll('.bd').forEach(b=>{b.hidden=!u;b.textContent=u});document.querySelector('#hud .tc').classList.toggle('new',!!u);if(u>lastU&&!on)warn(u);if(!u)$('al').hidden=true;lastU=u;
+  const u=a.filter(m=>m.by!==R.id&&m.t>R.seen).length;document.querySelectorAll('.bd').forEach(b=>b.hidden=true); // niente segni visibili: la chat resta nascosta anche con messaggi nuovi
+  if(u>lastU&&!on)warn(u);if(!u)$('al').hidden=true;lastU=u;
   const fresh=on?a.filter(m=>!PO.has(m.i)):[];fresh.forEach((m,j)=>PO.set(m.i,performance.now()+Math.max(0,j-fresh.length+6)*55));
   EL=new Map();log.textContent='';if(!a.length){const p=document.createElement('p');p.textContent='Nessun messaggio. Scrivi il primo al tuo amico.';log.append(p)}
   for(const m of a){const d=document.createElement('div'),s=document.createElement('small'),me=m.by===R.id;d.className='m'+(me?' me':'');const tx=document.createElement('span');tx.className='tx';tx.textContent=m.x;d.append(tx);
