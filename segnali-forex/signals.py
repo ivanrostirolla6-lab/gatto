@@ -27,6 +27,30 @@ TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 CHAT = os.getenv("TELEGRAM_CHAT_ID", "")
 
 
+def find_chat_id(state: dict) -> str:
+    """Se TELEGRAM_CHAT_ID non è impostato, prende la chat di chi ha premuto Start sul bot."""
+    global CHAT
+    if CHAT or not TOKEN:
+        return CHAT
+    CHAT = state.get("_chat_id", "")
+    if CHAT:
+        return CHAT
+    try:
+        upd = requests.get(f"https://api.telegram.org/bot{TOKEN}/getUpdates", timeout=15).json()
+        for u in reversed(upd.get("result", [])):
+            m = u.get("message") or {}
+            if m.get("chat", {}).get("type") == "private":
+                CHAT = str(m["chat"]["id"])
+                state["_chat_id"] = CHAT
+                print("Chat trovata automaticamente")
+                break
+    except Exception as e:
+        print("Errore getUpdates:", e)
+    if not CHAT:
+        print("Nessuna chat: apri il bot su Telegram e premi Start")
+    return CHAT
+
+
 def send(text: str):
     print(text, "\n")
     if TOKEN and CHAT:
@@ -82,6 +106,7 @@ def fetch(symbol: str) -> pd.DataFrame:
 def run(fetcher=fetch, now=None):
     now = now or datetime.now(timezone.utc)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    find_chat_id(state)
     test = os.getenv("TEST", "").lower() == "true"
     summary = []
 
@@ -117,7 +142,8 @@ def run(fetcher=fetch, now=None):
                  f"RSI {bar.rsi:.0f} | candela {ts:%d/%m %H:%M} UTC")
             state[name] = ts.isoformat()
 
-    if test:
+    if test or (CHAT and not state.get("_welcomed")):
+        state["_welcomed"] = True
         send("✅ Bot collegato! Ti scriverò qui ogni nuovo BUY/SELL.\n\nSituazione ora:\n" + "\n".join(summary))
     STATE.write_text(json.dumps(state, indent=2))
 
