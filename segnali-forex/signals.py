@@ -142,7 +142,7 @@ def run(fetcher=fetch, now=None):
                  f"RSI {bar.rsi:.0f} | candela {ts:%d/%m %H:%M} UTC")
             state[name] = ts.isoformat()
 
-    if test or (CHAT and not state.get("_welcomed")):
+    if (test or not state.get("_welcomed")) and CHAT:
         state["_welcomed"] = True
         send("✅ Bot collegato! Ti scriverò qui ogni nuovo BUY/SELL.\n\nSituazione ora:\n" + "\n".join(summary))
     STATE.write_text(json.dumps(state, indent=2))
