@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faro</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faro">
+<meta name="theme-color" content="#2a1638">
+<link rel="apple-touch-icon" href="faro-icona.png">
+<link rel="icon" href="faro-icona.png">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf3ec,#1a0d22);--sea:light-dark(#2a1638,#120818);--ink:light-dark(#22102c,#f7ece4);--soft:light-dark(#6d5a74,#b9a6bd);--card:light-dark(#fff,#2a1735);--line:light-dark(#ead9cf,#3b2547);--acc:#ff6f4e;--lamp:#ffd27a;--me:light-dark(#22102c,#ff6f4e);--meink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0}
+button,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 20px;font-weight:800}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lock{min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:var(--sea);color:#f7ece4}
+.sky{position:relative;height:min(52vh,440px);overflow:hidden}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.beam{transform-origin:50% 34%;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tw{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.2}}
+.form{padding:8px 20px 32px;max-width:460px;width:100%;margin:0 auto}
+.form h1{font-size:52px;color:#fff}
+.form h1{margin-bottom:8px}
+.form label{display:block;font-weight:800;font-size:14px;margin:14px 0 6px;color:#f3dfe6}
+.form input{width:100%;height:50px;border-radius:14px;border:2px solid #4a2d58;background:#22102c;color:#fff;padding:0 14px}
+.form input:focus{border-color:var(--lamp);outline:0}
+.go{width:100%;margin-top:20px;background:var(--lamp);color:#22102c;font-size:17px;height:54px}
+.note{font-size:13px;color:#b9a6bd;margin-top:14px}
+.form h2{font-size:30px;color:#fff;margin:4px 0 12px}
+.clist{display:grid;gap:10px;margin-bottom:6px}
+.ct{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:18px;background:#2a1735;color:#fff;text-align:left;min-height:64px}
+.ct:active{background:#3b2547}
+.av{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:Fraunces,serif;font-size:20px;background:var(--lamp);color:#22102c}
+.ct b{display:block;font-size:17px}.ct small{display:block;color:#b9a6bd;font-size:13px}
+.ct .who2{flex:1}
+.del{background:transparent;color:#b9a6bd;padding:0 10px;min-height:44px;font-size:13px;font-weight:700}
+.del.sure{background:var(--acc);color:#fff}
+.empty{color:#b9a6bd;padding:6px 2px 10px}
+.pav{width:64px;height:64px;margin:4px auto 6px;border-radius:50%;display:grid;place-items:center;font-family:Fraunces,serif;font-size:28px;background:var(--lamp);color:#22102c}
+#vPin h2,#vPin .sub{text-align:center}
+.back{width:100%;margin-top:8px;background:transparent;color:#d8c6dc}
+.sub{color:#d8c6dc;margin:0 0 14px}
+.pins{display:flex;gap:16px;justify-content:center;margin:6px 0 20px}.pins i{width:18px;height:18px;border-radius:50%;border:2px solid var(--lamp)}.pins i.on{background:var(--lamp)}
+.pins.bad{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center}
+.pad button{width:72px;height:72px;padding:0;border-radius:50%;background:#2e1a3b;color:#fff;font-size:26px;font-weight:600}
+.pad button:active{background:#4a2d58}.pad .x{background:transparent;font-size:20px}
+#err{color:#ffb3a3;font-weight:700;min-height:1.5em;margin-top:10px}
+</style>
+<section id="lock">
+ <div class="sky" aria-hidden="true">
+  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
+   <defs><linearGradient id="bm" x1="0" x2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+   <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f4d"/><stop offset="1" stop-color="#120818"/></linearGradient></defs>
+   <g fill="#fff"><circle class="tw" cx="40" cy="30" r="1.4"/><circle cx="90" cy="70" r="1"/><circle class="tw" cx="330" cy="40" r="1.6" style="animation-delay:1s"/><circle cx="370" cy="95" r="1"/><circle class="tw" cx="250" cy="20" r="1.2" style="animation-delay:2s"/><circle cx="140" cy="25" r="1"/><circle cx="300" cy="120" r=".9"/></g>
+   <circle cx="335" cy="62" r="16" fill="#f7ece4"/><circle cx="342" cy="57" r="15" fill="#2a1638"/>
+   <g class="beam"><path d="M200 102 L420 60 L420 144 Z" fill="url(#bm)"/><path d="M200 102 L-20 60 L-20 144 Z" fill="url(#bm)" opacity=".55"/></g>
+   <rect y="232" width="400" height="68" fill="url(#sea)"/>
+   <path d="M120 240 Q160 210 200 214 Q245 210 285 240 Z" fill="#20112b"/>
+   <path d="M186 232 L190 122 L210 122 L214 232 Z" fill="#f7ece4"/>
+   <path d="M187.5 196 L212.5 196 L213 206 L187 206 Z M188.6 160 L211.4 160 L211.8 170 L188.2 170 Z" fill="#ff6f4e"/>
+   <rect x="184" y="114" width="32" height="8" rx="2" fill="#22102c"/>
+   <rect x="191" y="94" width="18" height="20" rx="3" fill="#ffd27a"/>
+   <path d="M186 94 L200 80 L214 94 Z" fill="#ff6f4e"/>
+   <circle cx="200" cy="102" r="14" fill="#ffd27a" opacity=".35"/>
+   <g stroke="#5b3a70" stroke-width="2" fill="none" opacity=".7"><path d="M20 262 q15 -6 30 0 t30 0"/><path d="M300 276 q15 -6 30 0 t30 0"/><path d="M150 286 q15 -6 30 0 t30 0"/></g>
+  </svg>
+ </div>
+ <div class="form" id="f">
+  <h1>Faro</h1>
+  <div class="view" id="vList">
+   <h2>Contatti</h2>
+   <div class="clist" id="clist"></div>
+   <button class="go" type="button" id="add">+ Nuovo contatto</button>
+  </div>
+  <div class="view hide" id="vNew">
+   <h2>Nuovo contatto</h2>
+   <label for="fr">Nome del tuo amico</label>
+   <input id="fr" maxlength="20" autocomplete="off" placeholder="Con chi vuoi parlare">
+   <label for="nm">Il tuo nome</label>
+   <input id="nm" maxlength="20" autocomplete="nickname" placeholder="Come ti vede l'amico">
+   <label for="secretkey">Chiave segreta</label>
+   <input id="secretkey" type="password" autocomplete="off" placeholder="Almeno 6 caratteri, uguale per entrambi">
+   <button class="go" type="button" id="toPin">Avanti</button>
+   <button class="back" type="button" data-view="vList">Indietro</button>
+  </div>
+  <div class="view hide" id="vPin">
+   <div class="pav" id="pav"></div>
+   <h2 id="pinT">PIN</h2>
+   <p class="sub" id="pinS">4 cifre</p>
+   <div class="pins" id="pins"><i></i><i></i><i></i><i></i></div>
+   <div class="pad" id="pad"></div>
+   <button class="back" type="button" data-view="vList">Indietro</button>
+  </div>
+  <div id="err" role="alert"></div>
+  <div class="note">Contatti e chiavi restano solo su questo telefono, chiusi dal tuo PIN. Tutto quello che mandi è cifrato.</div>
+ </div>
+</section>
+
+<style>
+#room{min-height:100vh;display:grid;grid-template-rows:auto auto 1fr auto;max-width:760px;margin:0 auto;height:100vh;height:100dvh}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
+.dot.on{background:#3ccf7a;box-shadow:0 0 0 4px #3ccf7a33}
+.who{flex:1}.who b{display:block;font-size:17px}.who span{font-size:13px;color:var(--soft)}
+.out{background:var(--line);color:var(--ink);padding:0 16px}
+.stage{position:relative;margin:12px 16px 0;border-radius:22px;overflow:hidden;background:var(--sea);aspect-ratio:4/3;max-height:42vh;width:auto}
+.stage img{width:100%;height:100%;object-fit:cover;display:block}
+.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#d8c6dc;padding:20px;font-size:15px}
+.wait svg{width:56px;height:56px;display:block;margin:0 auto 8px}
+.self{position:absolute;right:10px;bottom:10px;width:28%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:2px solid #fff;background:#000}
+.self video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.live{position:absolute;left:10px;top:10px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
+.ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
+.ctl button{background:#ffffffe6;color:#22102c;padding:0 16px}
+.ctl button.off{background:var(--acc);color:#fff}
+#log{overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:78%;padding:9px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);overflow-wrap:anywhere;align-self:flex-start}
+.m.me{align-self:flex-end;background:var(--me);color:var(--meink);border-color:transparent}
+.m small{display:block;font-size:12px;opacity:.7}
+.sys{align-self:center;font-size:13px;color:var(--soft);text-align:center}
+.bar{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.bar input{flex:1;height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+.send{background:var(--acc);color:#fff}
+.att{width:46px;height:46px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+.att svg{width:22px;height:22px}
+.m.media{padding:6px}
+.media img,.media video{display:block;max-width:100%;max-height:320px;border-radius:14px;margin-top:4px;background:#000}
+.prog{font-size:12px;opacity:.8;padding:2px 6px}
+</style>
+<section id="room" class="hide">
+ <div class="top">
+  <span class="dot" id="dot"></span>
+  <div class="who"><b id="fname">In attesa dell'amico…</b><span id="fstat">Il faro sta cercando</span></div>
+  <button class="out" id="out">Esci</button>
+ </div>
+ <div class="stage">
+  <img id="far" alt="Video dell'amico" class="hide">
+  <div class="wait" id="wait"><div><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="10" fill="#ffd27a"/><circle cx="28" cy="28" r="20" fill="none" stroke="#ffd27a" stroke-opacity=".4" stroke-width="2"/><circle cx="28" cy="28" r="27" fill="none" stroke="#ffd27a" stroke-opacity=".2" stroke-width="2"/></svg><span id="waittx">Quando l'amico accende la fotocamera, lo vedi qui</span></div></div>
+  <span class="live hide" id="live">In diretta</span>
+  <div class="self hide" id="selfbox"><video id="me" autoplay muted playsinline></video></div>
+  <div class="ctl"><button id="cam">Accendi video</button></div>
+ </div>
+ <div id="log" aria-live="polite"></div>
+ <form class="bar" id="bar">
+  <label class="att" for="file" title="Foto o video" aria-label="Aggiungi foto o video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-9 9"/></svg></label>
+  <input id="file" type="file" accept="image/*,video/*" class="hide">
+  <input id="txt" autocomplete="off" maxlength="600" placeholder="Scrivi un messaggio" aria-label="Messaggio">
+  <button class="send" type="submit">Invia</button>
+ </form>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const enc=new TextEncoder(),dec=new TextDecoder();
+let seen=false,room=null,ck=null,me='',stream=null,timer=null,beat=null,lastHi=0,lastFrame=0,friend='',ownId=Math.random().toString(36).slice(2),offs=[];
+const b64=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+async function derive(k){
+ const base=await crypto.subtle.importKey('raw',enc.encode(k),'PBKDF2',false,['deriveKey']);
+ ck=await crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('faro-sale-v1'),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const h=await crypto.subtle.digest('SHA-256',enc.encode('faro-stanza:'+k));
+ return 'faro-'+[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,enc.encode(JSON.stringify(o)));return{iv:b64(iv),c:b64(c)}}
+async function open(p){try{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(p.iv)},ck,unb(p.c));return JSON.parse(dec.decode(d))}catch(e){return null}}
+
+function add(cls,text,who){
+ const d=document.createElement('div');d.className=cls;
+ if(who){const s=document.createElement('small');s.textContent=who;d.append(s)}
+ d.append(document.createTextNode(text));$('log').append(d);$('log').scrollTop=1e9;
+}
+function status(){
+ const on=Date.now()-lastHi<12000;
+ $('dot').classList.toggle('on',on);
+ $('fname').textContent=friend||"In attesa dell'amico…";
+ if(on)seen=true;
+ $('fstat').textContent=on?'Online':(seen?'Non è più qui':'Il faro sta cercando');
+ if(Date.now()-lastFrame>4000){$('far').classList.add('hide');$('wait').classList.remove('hide');$('live').classList.add('hide')}
+}
+
+// Contatti salvati su questo telefono, chiave chiusa dal PIN
+const LS='faro-contatti';let contacts=[],mode=null,pin='',fails=0;
+try{const v=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(v))contacts=v}catch(x){}
+const saveC=()=>{try{localStorage.setItem(LS,JSON.stringify(contacts))}catch(x){}};
+async function pinKey(p,salt){const b=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+function view(id){['vList','vNew','vPin'].forEach(v=>$(v).classList.toggle('hide',v!==id));$('err').textContent='';if(id==='vList')list()}
+function initial(n){return (n.trim()[0]||'?').toUpperCase()}
+function list(){const box=$('clist');box.textContent='';
+ if(!contacts.length){const p=document.createElement('div');p.className='empty';p.textContent='Nessun contatto ancora. Aggiungi il tuo amico: tu e lui usate la stessa chiave.';box.append(p);return}
+ contacts.forEach(c=>{const row=document.createElement('div');row.style.display='flex';row.style.gap='6px';row.style.alignItems='center';
+  const b=document.createElement('button');b.type='button';b.className='ct';
+  const av=document.createElement('span');av.className='av';av.textContent=initial(c.fr);
+  const w=document.createElement('span');w.className='who2';const nb=document.createElement('b');nb.textContent=c.fr;const sm=document.createElement('small');sm.textContent='Tu: '+c.me;w.append(nb,sm);
+  b.append(av,w);b.addEventListener('click',()=>askPin({type:'open',c}));
+  const d=document.createElement('button');d.type='button';d.className='del';d.textContent='Elimina';
+  d.addEventListener('click',()=>{if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Sicuro?';setTimeout(()=>{d.classList.remove('sure');d.textContent='Elimina'},3000);return}
+   contacts=contacts.filter(x=>x.id!==c.id);saveC();list()});
+  row.append(b,d);box.append(row)})}
+function askPin(m){mode=m;pin='';fails=0;dots();
+ const name=m.type==='open'?m.c.fr:m.fr;$('pav').textContent=initial(name);
+ $('pinT').textContent=m.type==='open'?name:'Scegli un PIN';
+ $('pinS').textContent=m.type==='open'?'Inserisci il PIN':'4 cifre per aprire '+name+' su questo telefono';view('vPin')}
+function dots(){document.querySelectorAll('#pins i').forEach((d,i)=>d.classList.toggle('on',i<pin.length))}
+function bad(t){$('err').textContent=t;pin='';dots();const p=$('pins');p.classList.remove('bad');void p.offsetWidth;p.classList.add('bad')}
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button type="button" class="${k==='⌫'?'x':''}" data-k="${k}" aria-label="${k==='⌫'?'Cancella':k}">${k}</button>`:'<span></span>').join('');
+$('pad').addEventListener('click',async e=>{const k=e.target.closest('button')?.dataset.k;if(!k||!mode)return;
+ if(k==='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;dots();
+ if(pin.length<4)return;
+ const p=pin;
+ if(mode.type==='new'){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(p,salt),enc.encode(JSON.stringify({k:mode.k})));
+  const ct={id:Math.random().toString(36).slice(2),fr:mode.fr,me:mode.me,salt:b64(salt),iv:b64(iv),c:b64(c)};
+  contacts.push(ct);saveC();enter(mode.k,ct.me,ct.fr)}
+ else{const c=mode.c;try{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(c.iv)},await pinKey(p,unb(c.salt)),unb(c.c));
+   enter(JSON.parse(dec.decode(d)).k,c.me,c.fr)}
+  catch(x){fails++;bad(fails>=5?'PIN sbagliato. Se l\'hai dimenticato, elimina il contatto e ricrealo.':'PIN sbagliato, riprova.')}}
+});
+$('add').addEventListener('click',()=>{$('fr').value='';$('secretkey').value='';view('vNew');$('fr').focus()});
+$('toPin').addEventListener('click',()=>{const fr=$('fr').value.trim(),me2=$('nm').value.trim(),k=$('secretkey').value;
+ if(!fr){$('err').textContent='Scrivi il nome del tuo amico.';return}
+ if(!me2){$('err').textContent='Scrivi il tuo nome.';return}
+ if(k.length<6){$('err').textContent='La chiave deve avere almeno 6 caratteri.';return}
+ $('secretkey').value='';askPin({type:'new',fr:fr.slice(0,20),me:me2.slice(0,20),k})});
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{mode=null;pin='';view(b.dataset.view)}));
+list();
+
+// Collegamento: server MQTT pubblici, la stanza è il codice della chiave e tutto viaggia cifrato
+function mqttJoin(name){return new Promise(res=>{
+ if(!window.mqtt){res(null);return}
+ const urls=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],handlers={},base='faro2/'+name+'/';let i=0,done=false;
+ function tryUrl(){const c=mqtt.connect(urls[i],{protocolVersion:5,reconnectPeriod:4000,connectTimeout:9000,keepalive:45,clean:true});
+  const fail=setTimeout(()=>{if(!done){c.end(true);if(++i<urls.length)tryUrl();else res(null)}},10000);
+  c.on('connect',()=>{c.subscribe(base+'#',{qos:0});if(done)return;done=true;clearTimeout(fail);
+   res({on:(t,fn)=>{handlers[t]=fn;return()=>{delete handlers[t]}},emit:(t,d)=>{c.publish(base+t,JSON.stringify(d),{qos:0})},leave:()=>{c.end(true)}})});
+  c.on('message',(t,m)=>{const fn=handlers[t.slice(base.length)];if(!fn)return;let d;try{d=JSON.parse(m.toString())}catch(x){return}fn(d)});
+ }
+ tryUrl();})}
+
+async function enter(k,n,fr){
+ $('err').textContent='Accendo il faro…';
+ me=n;friend=fr||'';
+ const name=await derive(k);pin='';mode=null;
+ let r=null;
+ try{r=await mqttJoin(name)}catch(x){r=null}
+ if(!r){$('err').textContent='Il faro non riesce a collegarsi. Controlla internet e riprova.';ck=null;view('vList');$('err').textContent='Il faro non riesce a collegarsi. Controlla internet e riprova.';return}
+ room=r;$('err').textContent='';
+ offs=[room.on('msg',async p=>{const o=await open(p);if(!o||o.id===ownId)return;if(o.n)friend=String(o.n).slice(0,20);
+   if(o.k==='mm'){lastHi=Date.now();meta(o);status()}
+   else if(o.k==='need'){if(Array.isArray(o.miss))pump(o.mid,o.miss)}
+   else if(o.k==='ok'){const s=out[o.mid];if(s){s.d.querySelector('.prog').textContent='Arrivato ✓';delete out[o.mid]}}
+   else if(o.k==='hi'){const was=Date.now()-lastHi>12000;lastHi=Date.now();if(was)add('sys',friend+' è entrato nel faro');status()}
+   else if(o.k==='bye'){lastHi=0;add('sys',friend+' è uscito');status()}
+   else if(o.k==='t'){lastHi=Date.now();add('m',o.t,friend);status()}}),
+  room.on('frame',async p=>{const o=await open(p);if(!o||o.id===ownId)return;lastFrame=Date.now();lastHi=Date.now();
+   $('far').src=o.f;$('far').classList.remove('hide');$('wait').classList.add('hide');$('live').classList.remove('hide')}),
+  room.on('media',chunk)];
+ $('lock').classList.add('hide');$('room').classList.remove('hide');
+ add('sys','Sei nel faro. Tutto è cifrato con la vostra chiave e sparisce quando esci.');
+ hi();beat=setInterval(()=>{hi();status()},4000);status();$('txt').focus();
+}
+async function hi(){if(room)try{room.emit('msg',await seal({k:'hi',n:me,id:ownId}))}catch(x){}}
+
+async function send(e){
+ e.preventDefault();const t=$('txt').value.trim();if(!t||!room)return;
+ $('txt').value='';add('m me',t);
+ try{room.emit('msg',await seal({k:'t',t,n:me,id:ownId}))}catch(x){add('sys','Messaggio non inviato, riprova.')}
+}
+
+// Foto e video: cifrati per intero, mandati a pezzi, ricomposti dall'amico. Niente resta salvato.
+let out={},inc={},pend={},urls=[];const CH=16000;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function bubble(cls,who){const d=document.createElement('div');d.className='m media '+cls;
+ if(who){const s=document.createElement('small');s.textContent=who;d.append(s)}
+ const p=document.createElement('div');p.className='prog';d.append(p);$('log').append(d);$('log').scrollTop=1e9;return d}
+function show(d,blob,kind){const u=URL.createObjectURL(blob);urls.push(u);
+ const el=document.createElement(kind==='v'?'video':'img');el.src=u;
+ if(kind==='v'){el.controls=true;el.playsInline=true;el.setAttribute('playsinline','');el.preload='metadata'}else el.alt='Foto';
+ el.onload=el.onloadedmetadata=()=>{$('log').scrollTop=1e9};d.insertBefore(el,d.querySelector('.prog'))}
+function prog(d,a,b,w){const p=d.querySelector('.prog');if(p)p.textContent=w+' '+Math.round(a/b*100)+'%'}
+async function shrink(f){if(!f.type.startsWith('image/')||f.type==='image/gif')return f;
+ try{const bm=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');
+  c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',.82))}catch(e){return f}}
+async function pick(e){const f=e.target.files[0];e.target.value='';if(!f||!room)return;
+ const kind=f.type.startsWith('video/')?'v':f.type.startsWith('image/')?'i':null;
+ if(!kind){add('sys','Puoi mandare solo foto o video.');return}
+ if(kind==='v'&&f.size>12e6){add('sys','Video troppo grande: massimo 12 MB, circa 20 secondi.');return}
+ const blob=await shrink(f);const d=bubble('me');show(d,blob,kind);d.querySelector('.prog').textContent='Cifro…';
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const s=b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,await blob.arrayBuffer()));
+ const parts=[];for(let i=0;i<s.length;i+=CH)parts.push(s.slice(i,i+CH));
+ const mid=Math.random().toString(36).slice(2);out[mid]={parts,d};
+ try{room.emit('msg',await seal({k:'mm',mid,n:me,id:ownId,mime:blob.type||(kind==='v'?'video/mp4':'image/jpeg'),kind,total:parts.length,iv:b64(iv)}))}catch(x){}
+ await pause(150);pump(mid,parts.map((_,i)=>i));
+}
+async function pump(mid,list){const o=out[mid];if(!o)return;
+ for(let j=0;j<list.length;j++){const i=list[j];if(!room||!out[mid])return;if(!(i>=0&&i<o.parts.length))continue;
+  try{room.emit('media',{m:mid,i,d:o.parts[i],s:ownId})}catch(x){}
+  if(j%4===3){await pause(60);prog(o.d,j+1,list.length,'Invio')}}
+ if(out[mid])o.d.querySelector('.prog').textContent='Inviato';
+}
+function meta(o){if(typeof o.mid!=='string'||inc[o.mid])return;const t=o.total|0;if(t<1||t>1200||!/^(image|video)\//.test(o.mime||''))return;
+ const r=inc[o.mid]={iv:o.iv,mime:o.mime,kind:o.kind==='v'?'v':'i',total:t,got:new Array(t),n:0,d:bubble('',friend),tries:0};
+ r.d.querySelector('.prog').textContent=r.kind==='v'?'Arriva un video…':'Arriva una foto…';
+ (pend[o.mid]||[]).forEach(chunk);delete pend[o.mid];arm(o.mid)}
+function chunk(p){if(!p||p.s===ownId||typeof p.m!=='string'||typeof p.d!=='string')return;const r=inc[p.m];
+ if(!r){const a=pend[p.m]=pend[p.m]||[];if(a.length<1200)a.push(p);return}
+ if(r.done||!(p.i>=0&&p.i<r.total)||r.got[p.i]!=null)return;
+ r.got[p.i]=p.d;r.n++;prog(r.d,r.n,r.total,'Ricevo');arm(p.m);if(r.n===r.total)finish(p.m)}
+function arm(mid){const r=inc[mid];if(!r)return;clearTimeout(r.t);
+ r.t=setTimeout(async()=>{if(r.done||!room)return;
+  if(++r.tries>8){r.d.querySelector('.prog').textContent='Non è arrivato del tutto';return}
+  const miss=[];for(let i=0;i<r.total&&miss.length<400;i++)if(r.got[i]==null)miss.push(i);
+  try{room.emit('msg',await seal({k:'need',mid,miss,id:ownId}))}catch(x){}arm(mid)},2500)}
+async function finish(mid){const r=inc[mid];r.done=true;clearTimeout(r.t);
+ try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(r.iv)},ck,unb(r.got.join('')));
+  show(r.d,new Blob([pt],{type:r.mime}),r.kind);r.d.querySelector('.prog').remove()}
+ catch(e){r.d.querySelector('.prog').textContent='File danneggiato'}
+ r.got=null;try{room&&room.emit('msg',await seal({k:'ok',mid,id:ownId}))}catch(x){}}
+
+const cv=document.createElement('canvas');cv.width=240;cv.height=180;
+async function cam(){
+ if(stream){stopCam();return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false})}
+ catch(x){add('sys','La fotocamera qui non è disponibile. Apri il link del faro in Safari o Chrome e consenti la fotocamera.');return}
+ $('me').srcObject=stream;$('selfbox').classList.remove('hide');$('cam').textContent='Spegni video';$('cam').classList.add('off');
+ const g=cv.getContext('2d');
+ timer=setInterval(async()=>{const v=$('me');if(!v.videoWidth||!room)return;
+  const s=Math.max(240/v.videoWidth,180/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;
+  g.save();g.translate(240,0);g.scale(-1,1);g.drawImage(v,(240-w)/2,(180-h)/2,w,h);g.restore();
+  try{room.emit('frame',await seal({f:cv.toDataURL('image/jpeg',.55),id:ownId}))}catch(x){}},300);
+}
+function stopCam(){clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+ $('selfbox').classList.add('hide');$('cam').textContent='Accendi video';$('cam').classList.remove('off')}
+
+async function leave(){
+ if(room){try{room.emit('msg',await seal({k:'bye',n:me,id:ownId}))}catch(x){}
+  offs.forEach(f=>{try{typeof f==='function'&&f()}catch(x){}});try{room.leave()}catch(x){}}
+ stopCam();clearInterval(beat);room=null;ck=null;friend='';seen=false;lastHi=0;lastFrame=0;
+ Object.values(inc).forEach(r=>clearTimeout(r.t));out={};inc={};pend={};urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ $('log').textContent='';$('far').removeAttribute('src');status();
+ $('room').classList.add('hide');$('lock').classList.remove('hide');view('vList');
+}
+
+$('bar').addEventListener('submit',send);
+$('cam').addEventListener('click',cam);
+$('file').addEventListener('change',pick);
+$('out').addEventListener('click',leave);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&room)leave()});
+addEventListener('pagehide',()=>{if(room)leave()});
+}
+</script>
+</body>
+</html>
