@@ -348,7 +348,7 @@ const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)
 const bits=async(k,salt,n,len=256)=>crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:n,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc.encode(k),'PBKDF2',false,['deriveBits']),len);
 const hash=async(p,salt)=>b64(await bits(p,salt,200000));
 /* collegamento: due server MQTT pubblici fanno da postino; ogni pacchetto è cifrato con la chiave dei due amici */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],MY=Math.random().toString(36).slice(2),CH=12000,TOP=20*1024*1024,OKTYPE=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
+const BROKERS=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],MY=Math.random().toString(36).slice(2),CH=12000,TOP=20*1024*1024,OKTYPE=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
 const norm=k=>{const t=k.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');return t.length>=8?t:k};
 const links={},conns=[],outs={},ins={},pause=ms=>new Promise(r=>setTimeout(r,ms)),dec=new TextDecoder();
 /* invio diretto: quello che si aggiunge nel gelato dell'amico (auto) parte da solo appena è online; il resto solo se si tocca il pulsante (insieme) */
