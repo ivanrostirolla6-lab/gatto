@@ -149,13 +149,15 @@ function can(c,letter,empty){
   d.innerHTML=`<svg viewBox="0 0 140 170" aria-hidden="true"><clipPath id="${i}"><path d="M26 58a44 44 0 0 1 88 0v66a12 12 0 0 1-12 12H38a12 12 0 0 1-12-12z"/></clipPath><rect x="59" y="126" width="22" height="42" rx="11" fill="#e8b36b"/><rect x="59" y="134" width="22" height="9" fill="#b87a35"/><g clip-path="url(#${i})"><rect x="20" y="10" width="100" height="130" fill="${c}"/><path d="M20 10h100v52c-3 12-13 12-16 0-4-7-11-6-14 1-2 18-17 18-19 0-3-7-10-7-13 0-3 11-14 11-17 0-4-7-14-7-21 0z" fill="#fff" opacity=".55"/><path d="M96 10h24v130H96z" fill="#43143a" opacity=".13"/></g><path d="M38 60a32 32 0 0 1 12-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><text x="70" y="120" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="46" font-weight="700" fill="#43143a"></text></svg>`;
   d.querySelector('text').textContent=letter;return d.firstChild;
 }
+/* foto rimaste senza amico (per esempio dopo averlo eliminato): si vedono solo se ce ne sono */
+const orphans=()=>rows.filter(r=>!seen(r).length);
 const ini=n=>[...n][0].toUpperCase();
 let step='start',taps=0,space_='me',pin,want='',code='',first='',miss=0,until=0,away=0,pals=[],edit=null,db,assets,dl,rows=[],tab='all',shown=[],opened=[],cur=0,busy=false,loaded=false,sure=0,timer=0;
 const size=n=>n<1e9?(n/1e6).toLocaleString('it-IT',{maximumFractionDigits:1})+' MB':(n/1e9).toLocaleString('it-IT',{maximumFractionDigits:2})+' GB';
 const say=t=>$(step==='open'?'msg':'gmsg').textContent=t;
 const pal=()=>pals.find(p=>p.id===space_),hue=id=>{const i=pals.findIndex(p=>p.id===id);return i<0?'#fff':COL[i%COL.length]};
 const seen=r=>(r.pals||[]).filter(i=>pals.some(p=>p.id===i));
-const cover=()=>pal()?can(hue(space_),ini(pal().name)):can(space_==='new'?'#ffeeb0':'#fff',space_==='new'?'+':'Io');
+const cover=()=>pal()?can(hue(space_),ini(pal().name)):can(space_==='new'?'#ffeeb0':'#fff',space_==='new'?'+':'…');
 
 /* passi: 3 tocchi, amico, PIN, foto */
 function go_(s){
@@ -183,9 +185,9 @@ function shelf(){
   go_('shelf');tab='all';$('ttl').textContent='Quale gelato?';say(pals.length?'':'Tocca + per aggiungere il primo amico');paint();
 }
 function paint(){
-  $('shelf').replaceChildren(...[...pals.map(p=>[p.id,p.name]),['me','Solo io'],['new','Nuovo amico']].map(([id,n])=>{
+  $('shelf').replaceChildren(...[...pals.map(p=>[p.id,p.name]),...(orphans().length?[['me','Altre foto']]:[]),['new','Nuovo amico']].map(([id,n])=>{
     const b=el('button',{type:'button'}),p=pals.some(p=>p.id===id);
-    b.append(can(p?hue(id):id==='me'?'#fff':'#ffeeb0',p?ini(n):id==='me'?'Io':'+',id==='new'),el('b'),el('span',{textContent:n}));
+    b.append(can(p?hue(id):id==='me'?'#fff':'#ffeeb0',p?ini(n):id==='me'?'…':'+',id==='new'),el('b'),el('span',{textContent:n}));
     if(online(id))b.append(el('span',{className:'live',textContent:'Online'}));
     b.onclick=()=>{space_=id;$('ttl').textContent=n;ask(pin?'open':'new')};return b}));
 }
@@ -224,10 +226,11 @@ const folders=l=>[...new Set(l.map(r=>r.folder).filter(Boolean))].sort((a,b)=>a.
 function draw(){
   if(step!=='open')return;
   const p=pal();if(!p)space_='me';
-  $('name').textContent=p?p.name:'Solo io';$('can').replaceChildren(cover());
-  const rs=p?rows.filter(r=>seen(r).includes(p.id)):rows,f=folders(rs),v=rs.filter(r=>r.kind==='video').length;
+  $('name').textContent=p?p.name:orphans().length?'Altre foto':'Nuovo amico';$('can').replaceChildren(cover());
+  const rs=p?rows.filter(r=>seen(r).includes(p.id)):orphans(),f=folders(rs),v=rs.filter(r=>r.kind==='video').length;
   if(tab.startsWith('f:')&&!f.includes(tab.slice(2)))tab='all';
   $('count').textContent=loaded?`${rs.length-v} foto, ${v} video`:'Apro…';
+  for(const i of['snap','shoot','pickf'])$(i).hidden=!p;
   $('on').hidden=!p?.key;$('on').textContent=p&&online(p.id)?'Online adesso':'Non è online';$('on').className=p&&online(p.id)?'live':'live off';
   $('linkp').hidden=!p||!!p.key;if(p)$('link').textContent='Collega '+p.name;
   $('insp').hidden=!p?.key;if(p?.key)together(p);
@@ -237,7 +240,7 @@ function draw(){
   $('folders').replaceChildren(...f.map(x=>el('option',{value:x})));
   shown=rs.filter(r=>tab==='all'||(tab==='fav'?r.fav:tab.startsWith('f:')?'f:'+r.folder===tab:r.kind===tab));
   $('empty').hidden=!loaded||!!shown.length;
-  $('empty').textContent=rs.length?'Qui non c’è ancora niente.':p?'Ancora vuoto. Metti qui le foto e i video di '+p.name+'.':'Ancora vuoto. Scatta la prima foto.';
+  $('empty').textContent=rs.length?'Qui non c’è ancora niente.':p?'Ancora vuoto. Metti qui le foto e i video di '+p.name+'.':'Aggiungi un amico per iniziare.';
   const out=[];let last,g;
   shown.forEach((r,i)=>{
     const m=new Date(r.taken).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
@@ -275,6 +278,7 @@ async function add(list){
   if(step!=='open')return;
   const files=[...list].filter(f=>/^(image|video)\//.test(f.type));
   if(!files.length)return say('Scegli una foto o un video.');
+  if(!pal())return say('Prima scegli un amico.');
   if(busy)return say('Aspetta che finisca il caricamento in corso.');
   if(!db||!assets)return say('La memoria non è disponibile qui.');
   const p=pal();
@@ -288,12 +292,12 @@ async function add(list){
       const q=await prepare(f,video),a=await assets.upload(q.main);ids.push(a.id);
       let t=null;if(q.thumb)try{t=(await assets.upload(q.thumb)).id;ids.push(t)}catch{}
       const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-      const row={asset:a.id,thumb:t,kind:video?'video':'image',name:f.name,type:q.main.type,size:q.main.size,taken:f.lastModified||Date.now(),added:Date.now(),fav:false,folder,pals:p?[p.id]:[]};
+      const row={asset:a.id,thumb:t,kind:video?'video':'image',name:f.name,type:q.main.type,size:q.main.size,taken:f.lastModified||Date.now(),added:Date.now(),fav:false,folder,pals:p?[p.id]:[],auto:!!p?.key};
       await db.doc('media/'+id).set(row);ids.length=0;
       ok++;
     }catch(e){bad.push(`${short(f.name)}, ${e.message||'errore'}`);for(const x of ids)assets.delete(x).catch(()=>{})}
   }
-  busy=false;document.body.classList.remove('busy');space();
+  busy=false;document.body.classList.remove('busy');space();setTimeout(share,600);
   say((ok?(ok===1?'Salvato 1 file. ':`Salvati ${ok} file. `):'')+(bad.length?'Problemi: '+bad.join('; '):''));
 }
 for(const[b,i]of[['snap','fshot'],['shoot','fclip'],['pickf','file']]){$(b).onclick=()=>{if(busy)return;camera=true;$(i).click()};$(i).onchange=e=>{camera=false;add(e.target.files);e.target.value=''};$(i).addEventListener('cancel',()=>camera=false)}
@@ -346,20 +350,20 @@ const hash=async(p,salt)=>b64(await bits(p,salt,200000));
 /* collegamento: due server MQTT pubblici fanno da postino; ogni pacchetto è cifrato con la chiave dei due amici */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],MY=Math.random().toString(36).slice(2),CH=12000,TOP=20*1024*1024,OKTYPE=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
 const links={},conns=[],outs={},ins={},pause=ms=>new Promise(r=>setTimeout(r,ms)),dec=new TextDecoder();
-/* foto insieme: se è acceso, quello che sta nel gelato dell'amico parte da solo quando è online */
+/* invio diretto: quello che si aggiunge nel gelato dell'amico (auto) parte da solo appena è online; il resto solo se si tocca il pulsante (insieme) */
 const skip={};let moving=false;
 function left(p){return rows.filter(r=>seen(r).includes(p.id)&&!(r.mid&&(r.da||p.id)===p.id)&&!(r.sent||[]).includes(p.id))}
+const due=(p,r)=>p.insieme||r.auto;
 function together(p){
-  const b=$('ins'),n=left(p).length,l=links[p.id];
-  b.textContent=p.insieme?'Foto insieme: acceso':'Accendi foto insieme';b.setAttribute('aria-pressed',!!p.insieme);b.style.background=p.insieme?'var(--mint)':'';
-  $('inst').textContent=p.insieme?(n?`${n===1?'1 file parte':n+' file partono'} quando ${p.name} è online.`:'Tutto condiviso con '+p.name+'.')
-    :(online(p.id)&&l?.ins?p.name+' lo ha già acceso. ':'')+`Manda da solo a ${p.name} tutto quello che è in questo gelato, anche le foto già dentro.`;
+  const l=left(p),n=l.filter(r=>due(p,r)).length,old=l.length-n;
+  $('ins').hidden=!old;$('ins').textContent=old===1?'Manda anche quella già dentro':`Manda anche le ${old} già dentro`;
+  $('inst').textContent=n&&!online(p.id)?`${n===1?'1 file parte':n+' file partono'} appena ${p.name} è online.`:`Quello che aggiungi qui arriva subito a ${p.name}.`;
 }
 async function share(){
   if(moving||busy||Object.keys(outs).length)return;
   for(const p of pals){
-    if(!p.insieme||!online(p.id))continue;
-    const r=left(p).sort((a,b)=>a.added-b.added).find(r=>!(skip[p.id+r.id]>Date.now()));if(!r)continue;
+    if(!online(p.id))continue;
+    const r=left(p).filter(r=>due(p,r)).sort((a,b)=>a.added-b.added).find(r=>!(skip[p.id+r.id]>Date.now()));if(!r)continue;
     moving=true;try{const w=await offer(p,r);if(w!=='ok')skip[p.id+r.id]=w==='mai'?Infinity:Date.now()+60000}catch{skip[p.id+r.id]=Date.now()+60000}
     moving=false;return void setTimeout(share,300);
   }
@@ -389,10 +393,10 @@ async function post(l,bytes,only){
   for(const x of only?.connected?[only]:conns)if(x.connected)x.publish(l.topic,m);
 }
 const tell=(l,o)=>{const j=enc.encode(JSON.stringify({...o,s:MY,ts:Date.now()})),b=new Uint8Array(j.length+1);b.set(j,1);return post(l,b).catch(()=>{})};
-const hello=l=>{if(l?.ck&&!document.hidden)tell(l,{k:'hi',ins:!!pals.find(p=>p.id===l.id)?.insieme})};
+const hello=l=>{if(l?.ck&&!document.hidden)tell(l,{k:'hi'})};
 const refresh=()=>{if(step==='shelf')paint();else if(step==='open'){draw();if($('view').open)sendTo(now())}};
 let state='';
-setInterval(()=>{Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)+'-'+!!links[p.id]?.ins).join();if(s!==state){state=s;refresh()}share()},4000);
+setInterval(()=>{Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)).join();if(s!==state){state=s;refresh()}share()},4000);
 addEventListener('pagehide',()=>Object.values(links).forEach(l=>l.ck&&tell(l,{k:'bye'})));
 async function hear(l,m,c){
   let b;try{m=new Uint8Array(m);b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},l.ck,m.slice(12)))}catch{return}
@@ -404,7 +408,7 @@ async function hear(l,m,c){
   let o;try{o=JSON.parse(dec.decode(b.slice(1)))}catch{return}
   if(o.s===MY||Math.abs(Date.now()-o.ts)>6e5)return;
   if(o.k==='bye'){l.hi=0;return refresh()}
-  const was=online(l.id);l.hi=Date.now();if(o.k==='hi'){l.via=c;l.ins=!!o.ins}
+  const was=online(l.id);l.hi=Date.now();if(o.k==='hi')l.via=c;
   if(!was){hello(l);refresh()}
   if(o.k==='mm')incoming(l,o);
   else if(o.k==='need'&&Array.isArray(o.miss)&&outs[o.mid]?.l===l)pump(outs[o.mid],o.miss);
@@ -466,7 +470,7 @@ async function arrive(l,r){
 /* contatti */
 function fresh(p){edit=p||null;$('kerr').textContent='';$('pname').value=p?p.name:'';$('fkey').value=p?.key||'';$('kok').textContent=p?'Salva':'Aggiungi'}
 function askKey(p){
-  fresh(p);listPals();$('kp').textContent='Per collegarvi, tu e il tuo amico aprite Gelato e scrivete la stessa chiave. Digliela a voce.';
+  fresh(p);listPals();$('kp').textContent='Per collegarvi, tu e il tuo amico scrivete la stessa chiave. Digliela a voce. Poi quello che aggiungi nel suo gelato gli arriva da solo.';
   if(!$('kd').open)$('kd').showModal();$('pname').focus();
 }
 function listPals(){
@@ -484,12 +488,13 @@ function listPals(){
     d.append(el('b',{textContent:p.name}),c,x);return d}));
 }
 $('key').onclick=()=>askKey();$('link').onclick=()=>askKey(pal());
-$('ins').onclick=async()=>{const p=pal();if(!p)return;try{await db.doc('friends/'+p.id).update({insieme:!p.insieme});hello(links[p.id]);share()}catch{say('Non salvato. Riprova.')}};
+$('ins').onclick=async()=>{const p=pal();if(!p)return;try{await db.doc('friends/'+p.id).update({insieme:true});share()}catch{say('Non salvato. Riprova.')}};
 $('mk').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint32Array(12));$('fkey').value=[...r].map((x,i)=>(i&&i%4===0?'-':'')+a[x%a.length]).join('')};
 $('inv').onclick=async()=>{
   const url=location.href.split('#')[0];
   try{if(navigator.share)await navigator.share({title:'Gelato',url});else{await navigator.clipboard.writeText(url);say('Link copiato. La chiave digliela a voce.')}}catch(e){if(e.name!=='AbortError')say('Manda questo link: '+url)}
 };$('kno').onclick=()=>$('kd').close();
+$('kd').addEventListener('close',()=>{if(step==='open'&&!pal()&&!orphans().length&&!$('view').open)shelf()});
 let keying=false;
 $('kf').onsubmit=async e=>{
   e.preventDefault();if(keying)return;
@@ -500,6 +505,7 @@ $('kf').onsubmit=async e=>{
   if(key&&pals.some(p=>p.id!==was?.id&&p.key===key))return err('Questa chiave è già di un altro amico.');
   keying=true;
   try{
+    if(was&&was.key!==key)for(const r of rows.filter(r=>r.auto&&seen(r).includes(was.id)))await db.doc('media/'+r.id).update({auto:false});
     const id=was?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await db.doc('friends/'+id).set({name,key,added:was?.added||Date.now(),insieme:!!was?.insieme&&was.key===key});
     $('kd').close();if(!was&&!$('view').open)space_=id;draw();if($('view').open)meta();else say('Il gelato di '+name+' è pronto.');
@@ -512,7 +518,7 @@ function sendTo(r){
 function who(r){
   sendTo(r);
   const on=seen(r),plus=el('button',{type:'button',textContent:'+ Amico'});plus.onclick=()=>askKey();
-  $('who').replaceChildren(el('span',{textContent:on.length?'Nel gelato di:':'Solo tua. Metti da:'}),...pals.map(p=>{
+  $('who').replaceChildren(el('span',{textContent:on.length?'Nel gelato di:':'Metti nel gelato di:'}),...pals.map(p=>{
     const b=el('button',{type:'button',textContent:p.name}),was=on.includes(p.id);b.setAttribute('aria-pressed',was);
     b.onclick=async()=>{
       b.disabled=true;
@@ -535,7 +541,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',(step==='open'?show
     pals=all.filter(d=>d.id!=='pin').sort((a,b)=>a.added-b.added);connect();
     if(step==='start')enter();else if(step==='shelf')shelf();draw();if($('view').open)meta();if($('kd').open)listPals();
   },no);
-  db.collection('media').onSnapshot(s=>{loaded=true;rows=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.taken-a.taken||b.added-a.added);draw();if($('view').open)meta()},no);
+  db.collection('media').onSnapshot(s=>{loaded=true;rows=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.taken-a.taken||b.added-a.added);if(step==='shelf')paint();draw();if($('view').open)meta()},no);
 })();
 }
 </script>
