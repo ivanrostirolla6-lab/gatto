@@ -78,6 +78,7 @@ h2{font-size:21px;line-height:1.2;margin:18px auto 8px;padding:0 16px;max-width:
 <p id="msg" role="status"></p>
 <div id="sum"><b id="count"></b><span id="on" class="live" hidden></span><span id="free"></span></div>
 <p id="linkp" hidden style="text-align:center;margin:12px 16px 0"><button class="btn" id="link" type="button"></button></p>
+<div id="insp" hidden style="margin:12px 16px 0;text-align:center"><button class="btn" id="ins" type="button"></button><p id="inst" style="margin:6px auto 0;max-width:44ch"></p></div>
 <nav id="tabs" aria-label="Filtri e cartelle"></nav>
 <p id="empty" hidden></p><div id="list"></div>
 <div id="tools"><button class="btn" id="key" type="button">Amici</button><button class="btn" id="inv" type="button">Invita un amico</button><button class="btn" id="npin" type="button">Cambia PIN</button></div>
@@ -229,6 +230,7 @@ function draw(){
   $('count').textContent=loaded?`${rs.length-v} foto, ${v} video`:'Apro…';
   $('on').hidden=!p?.key;$('on').textContent=p&&online(p.id)?'Online adesso':'Non è online';$('on').className=p&&online(p.id)?'live':'live off';
   $('linkp').hidden=!p||!!p.key;if(p)$('link').textContent='Collega '+p.name;
+  $('insp').hidden=!p?.key;if(p?.key)together(p);
   $('tabs').hidden=!rs.length;
   $('tabs').replaceChildren(...[['all','Tutto'],['image','Foto'],['video','Video'],['fav','Preferiti'],...f.map(x=>['f:'+x,x])].map(([k,t])=>{
     const b=el('button',{type:'button',className:'btn',textContent:t});b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{tab=k;draw()};return b}));
@@ -344,6 +346,24 @@ const hash=async(p,salt)=>b64(await bits(p,salt,200000));
 /* collegamento: due server MQTT pubblici fanno da postino; ogni pacchetto è cifrato con la chiave dei due amici */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],MY=Math.random().toString(36).slice(2),CH=12000,TOP=20*1024*1024,OKTYPE=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
 const links={},conns=[],outs={},ins={},pause=ms=>new Promise(r=>setTimeout(r,ms)),dec=new TextDecoder();
+/* foto insieme: se è acceso, quello che sta nel gelato dell'amico parte da solo quando è online */
+const skip={};let moving=false;
+function left(p){return rows.filter(r=>seen(r).includes(p.id)&&!(r.mid&&(r.da||p.id)===p.id)&&!(r.sent||[]).includes(p.id))}
+function together(p){
+  const b=$('ins'),n=left(p).length,l=links[p.id];
+  b.textContent=p.insieme?'Foto insieme: acceso':'Accendi foto insieme';b.setAttribute('aria-pressed',!!p.insieme);b.style.background=p.insieme?'var(--mint)':'';
+  $('inst').textContent=p.insieme?(n?`${n===1?'1 file parte':n+' file partono'} quando ${p.name} è online.`:'Tutto condiviso con '+p.name+'.')
+    :(online(p.id)&&l?.ins?p.name+' lo ha già acceso. ':'')+`Manda da solo a ${p.name} tutto quello che è in questo gelato, anche le foto già dentro.`;
+}
+async function share(){
+  if(moving||busy||Object.keys(outs).length)return;
+  for(const p of pals){
+    if(!p.insieme||!online(p.id))continue;
+    const r=left(p).sort((a,b)=>a.added-b.added).find(r=>!(skip[p.id+r.id]>Date.now()));if(!r)continue;
+    moving=true;try{const w=await offer(p,r);if(w!=='ok')skip[p.id+r.id]=w==='mai'?Infinity:Date.now()+60000}catch{skip[p.id+r.id]=Date.now()+60000}
+    moving=false;return void setTimeout(share,300);
+  }
+}
 const online=id=>!!links[id]&&Date.now()-links[id].hi<13000;
 const note=t=>{if($('view').open)$('vmsg').textContent=t;else if(step==='open')say(t)};
 let lib;
@@ -369,10 +389,10 @@ async function post(l,bytes,only){
   for(const x of only?.connected?[only]:conns)if(x.connected)x.publish(l.topic,m);
 }
 const tell=(l,o)=>{const j=enc.encode(JSON.stringify({...o,s:MY,ts:Date.now()})),b=new Uint8Array(j.length+1);b.set(j,1);return post(l,b).catch(()=>{})};
-const hello=l=>{if(l.ck&&!document.hidden)tell(l,{k:'hi'})};
+const hello=l=>{if(l?.ck&&!document.hidden)tell(l,{k:'hi',ins:!!pals.find(p=>p.id===l.id)?.insieme})};
 const refresh=()=>{if(step==='shelf')paint();else if(step==='open'){draw();if($('view').open)sendTo(now())}};
 let state='';
-setInterval(()=>{Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)).join();if(s!==state){state=s;refresh()}},4000);
+setInterval(()=>{Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)+'-'+!!links[p.id]?.ins).join();if(s!==state){state=s;refresh()}share()},4000);
 addEventListener('pagehide',()=>Object.values(links).forEach(l=>l.ck&&tell(l,{k:'bye'})));
 async function hear(l,m,c){
   let b;try{m=new Uint8Array(m);b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},l.ck,m.slice(12)))}catch{return}
@@ -384,27 +404,28 @@ async function hear(l,m,c){
   let o;try{o=JSON.parse(dec.decode(b.slice(1)))}catch{return}
   if(o.s===MY||Math.abs(Date.now()-o.ts)>6e5)return;
   if(o.k==='bye'){l.hi=0;return refresh()}
-  const was=online(l.id);l.hi=Date.now();if(o.k==='hi')l.via=c;
+  const was=online(l.id);l.hi=Date.now();if(o.k==='hi'){l.via=c;l.ins=!!o.ins}
   if(!was){hello(l);refresh()}
   if(o.k==='mm')incoming(l,o);
   else if(o.k==='need'&&Array.isArray(o.miss)&&outs[o.mid]?.l===l)pump(outs[o.mid],o.miss);
-  else if(o.k==='ok'&&outs[o.mid]?.l===l){note('Arrivato a '+outs[o.mid].name+'.');delete outs[o.mid]}
+  else if(o.k==='ok'&&outs[o.mid]?.l===l){const x=outs[o.mid];x.ok=true;delete outs[o.mid];note('Arrivato a '+x.name+'.');const r=rows.find(r=>r.id===x.row);if(r&&!(r.sent||[]).includes(l.id))db.doc('media/'+r.id).update({sent:[...(r.sent||[]),l.id]}).catch(()=>{})}
 }
 async function offer(p,r){
   const l=links[p.id];if(!l?.ck||!online(p.id))return note(p.name+' non è più online.');
   let f=LOCAL.get(r.asset);if(!f)return note('File non trovato.');
   let type=r.type;
   if(r.kind==='image'&&f.size>2.5e6&&type!=='image/gif'){const u=URL.createObjectURL(f);try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;f=await jpeg(im,im.naturalWidth,im.naturalHeight,2560,.88);type='image/jpeg'}catch{}finally{URL.revokeObjectURL(u)}}
-  if(f.size>TOP)return note('Pesa più di 20 MB. Usa '+(SEND?'Condividi':'Scarica')+' e mandalo in un altro modo.');
-  if(!OKTYPE.test(type))return note('Questo formato non si può mandare da qui.');
+  if(f.size>TOP){note(short(r.name)+' pesa più di 20 MB. Aprilo e usa '+(SEND?'Condividi.':'Scarica.'));return'mai'}
+  if(!OKTYPE.test(type)){note('Questo formato non si può mandare da qui.');return'mai'}
   if(Object.values(outs).some(o=>o.busy))return note('Aspetta che finisca l’altro invio.');
-  const mid=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''),data=new Uint8Array(await f.arrayBuffer()),o=outs[mid]={mid,l,name:p.name,data,total:Math.ceil(data.length/CH)};
+  const mid=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''),data=new Uint8Array(await f.arrayBuffer()),o=outs[mid]={mid,l,row:r.id,name:p.name,data,total:Math.ceil(data.length/CH)};
   note('Mando a '+p.name+'…');
   const head={k:'mm',mid,name:r.name.slice(0,120),type,kind:r.kind,taken:r.taken,total:o.total,size:data.length};
   await tell(l,head);await pause(300);
   await pump(o,[...Array(o.total).keys()]);
   for(let n=0;n<8&&outs[mid];n++){await pause(5000);if(outs[mid]&&!o.busy)await tell(l,head)}
   if(outs[mid]&&!o.busy){delete outs[mid];note('Non è arrivato a '+p.name+'. Riprova quando è online.')}
+  return o.ok?'ok':'';
 }
 async function pump(o,list){
   if(o.busy)return;o.busy=true;let n=0;
@@ -437,7 +458,7 @@ async function arrive(l,r){
   if(file.size!==r.size)return delete ins[r.id];
   try{
     const q=await prepare(file,r.kind==='video'),a=await assets.upload(q.main);let t=null;if(q.thumb)try{t=(await assets.upload(q.thumb)).id}catch{}
-    await db.doc('media/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).set({asset:a.id,thumb:t,kind:r.kind,name:r.name,type:q.main.type,size:q.main.size,taken:r.taken,added:Date.now(),fav:false,folder:'',pals:[l.id],mid:r.mid});
+    await db.doc('media/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).set({asset:a.id,thumb:t,kind:r.kind,name:r.name,type:q.main.type,size:q.main.size,taken:r.taken,added:Date.now(),fav:false,folder:'',pals:[l.id],mid:r.mid,da:l.id});
     r.saved=true;tell(l,{k:'ok',mid:r.mid});space();note((r.kind==='video'?'Nuovo video':'Nuova foto')+' da '+r.from+'.');
   }catch{delete ins[r.id];note('Non c’è spazio per salvare il file di '+r.from+'.')}
 }
@@ -463,6 +484,7 @@ function listPals(){
     d.append(el('b',{textContent:p.name}),c,x);return d}));
 }
 $('key').onclick=()=>askKey();$('link').onclick=()=>askKey(pal());
+$('ins').onclick=async()=>{const p=pal();if(!p)return;try{await db.doc('friends/'+p.id).update({insieme:!p.insieme});hello(links[p.id]);share()}catch{say('Non salvato. Riprova.')}};
 $('mk').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint32Array(12));$('fkey').value=[...r].map((x,i)=>(i&&i%4===0?'-':'')+a[x%a.length]).join('')};
 $('inv').onclick=async()=>{
   const url=location.href.split('#')[0];
@@ -479,7 +501,7 @@ $('kf').onsubmit=async e=>{
   keying=true;
   try{
     const id=was?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    await db.doc('friends/'+id).set({name,key,added:was?.added||Date.now()});
+    await db.doc('friends/'+id).set({name,key,added:was?.added||Date.now(),insieme:!!was?.insieme&&was.key===key});
     $('kd').close();if(!was&&!$('view').open)space_=id;draw();if($('view').open)meta();else say('Il gelato di '+name+' è pronto.');
   }catch{err('Non salvato. Riprova.')}
   keying=false;
