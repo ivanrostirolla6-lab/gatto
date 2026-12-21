@@ -360,8 +360,8 @@ $('tx').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(IN&&key&&!dbx){jn=0;joinDb(gen)}for(const c of lines)if(!c.connected)c.reconnect()});
 /* uscendo da Flow la chat si chiude da sola: tornando si vede il gioco e per rientrare serve di nuovo il PIN */
 let picking=0;$('pb').addEventListener('click',()=>picking=Date.now());$('pf').addEventListener('change',()=>picking=0);
-function lockUp(){if(call||picking&&Date.now()-picking<120000)return;$('tx').blur();for(const id of['chat','pin','key','opt','med','big','pv'])$(id).hidden=true;pd=p1='';try{shut()}catch(e){}for(const v of SW.values())clearTimeout(v);SW.clear();VIS.clear();pic='';try{unv()}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)lockUp()});addEventListener('pagehide',lockUp);
+function lockUp(e){if(call||picking&&Date.now()-picking<120000)return;if(e?.type==='blur'&&!$('bv').hidden)return;const was=['chat','pin','key','opt','med','big','pv'].some(id=>!$(id).hidden);$('tx').blur();for(const id of['chat','pin','key','opt','med','big','pv'])$(id).hidden=true;if(was)setTimeout(()=>$('hm').click(),0);pd=p1='';try{shut()}catch(e){}for(const v of SW.values())clearTimeout(v);SW.clear();VIS.clear();pic='';try{unv()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lockUp()});addEventListener('pagehide',lockUp);if(!framed)addEventListener('blur',lockUp); // anche quando apri il selettore delle app dell'iPhone
 paint();if(R.word&&window.crypto?.subtle)enter();
 }</script>
 <script>{
