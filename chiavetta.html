@@ -82,7 +82,7 @@ dialog[open]{display:flex;flex-direction:column}
 .top span{flex:1;font-size:14px}
 dialog button{background:#2d2946;border-radius:12px;padding:0 15px;font-weight:500}
 #kd{margin:auto;width:min(92vw,420px);height:max-content;border-radius:26px;padding:24px;background:var(--card);color:var(--ink);color-scheme:inherit}#kd::backdrop{background:#100e1ccc}#kd h2{margin:0 0 8px;font-size:26px}#kd p{margin:0 0 14px}#kd input{width:100%;height:50px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);padding:0 14px;font-size:16px}#kd form div{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}#kd button{background:#1f6b77;color:var(--ink)}#kd button[type=submit]{background:var(--ink);color:var(--bg);flex:1}#kerr{color:#ffb59c;margin:10px 0 0!important}#kerr:empty{display:none}
-dialog button[aria-pressed=true],#del.sure{background:var(--red);color:#17152b}
+dialog button[aria-pressed=true],dialog .send,#del.sure{background:var(--red);color:#17152b}
 #rail{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
 #rail div{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;height:100%}
 #rail img,#rail video{max-width:100%;max-height:100%;object-fit:contain;grid-area:1/1}
@@ -97,7 +97,7 @@ dialog button[aria-pressed=true],#del.sure{background:var(--red);color:#17152b}
 <div class="top"><span id="cap"></span><button id="prev" type="button" aria-label="Precedente">‹</button><button id="next" type="button" aria-label="Successivo">›</button><button id="close" type="button">Chiudi</button></div>
 <div id="rail"></div>
 <div class="bar"><div id="who" role="group" aria-label="Chi la vede"></div><label id="fl">Cartella <input id="folder" list="folders" maxlength="40" placeholder="Es. Vacanze" autocomplete="off"></label><datalist id="folders"></datalist>
-<button id="fav" type="button">Preferito</button><button id="down" type="button" hidden>Scarica</button><button id="del" type="button">Elimina</button><p id="vmsg" role="status"></p></div>
+<button id="down" type="button" hidden>Scarica</button><button id="fav" type="button">Preferito</button><button id="del" type="button">Elimina</button><p id="vmsg" role="status"></p></div>
 </dialog>
 <dialog id="kd" aria-labelledby="kt"><form id="kf"><h2 id="kt">Amici</h2><p id="kp"></p><div id="pals"></div>
 <span id="nb"><label for="pname">Nome dell’amico</label><input id="pname" maxlength="20" autocomplete="off" placeholder="Es. Marco"></span>
@@ -127,6 +127,7 @@ const LOCAL=(()=>{
     url:id=>{if(!urls.has(id)&&files.has(id))urls.set(id,URL.createObjectURL(files.get(id)));return urls.get(id)||''}};
 })();
 {
+const SEND=(()=>{try{return!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch{return false}})();
 const $=i=>document.getElementById(i),MAX=1024*1024*1024,blob=i=>LOCAL.url(i);
 const PLAY='<svg class="p" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',HEART='<svg class="h" viewBox="0 0 24 24"><path d="M12 21C3 14 2 10 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 2-1 6-10 13z"/></svg>';
 const PEOPLE='<svg class="s" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17" cy="9" r="3"/><path d="M1 21c0-9 14-9 14 0zM16 21c0-3-1-5-2-6 4-2 9 0 9 6z"/></svg>';
@@ -270,7 +271,7 @@ $('down').onclick=async()=>{
   const r=now();$('vmsg').textContent='Preparo il file…';
   try{let n=r.name;if(r.type==='image/jpeg'&&!/\.jpe?g$/i.test(n))n=n.replace(/\.\w+$/,'')+'.jpg';
     await dl.save({filename:n,data:LOCAL.get(r.asset)});$('vmsg').textContent=''}
-  catch{$('vmsg').textContent='File non scaricato.'}
+  catch{$('vmsg').textContent=SEND?'Non mandata. Riprova.':'File non scaricato.'}
 };
 $('del').onclick=async()=>{
   if(!sure){sure=1;$('del').textContent='Elimina per sempre';$('del').classList.add('sure');return}
@@ -286,7 +287,7 @@ $('del').onclick=async()=>{
 
 const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 function fresh(p){edit=p||null;$('kerr').textContent='';$('pname').value=p?p.name:'';$('kok').textContent=p?'Salva':'Aggiungi'}
-function askKey(p){fresh(p);list();$('kp').textContent='Dividi le foto e i video per amico. Le vedi solo tu, su questo telefono.';$('kd').showModal();$('pname').focus()}
+function askKey(p){fresh(p);list();$('kp').textContent='Dividi le foto e i video per amico. Restano su questo telefono'+(SEND?': per mandarne una, aprila e tocca Manda.':'.');$('kd').showModal();$('pname').focus()}
 function list(){
   $('pals').replaceChildren(...pals.map(p=>{
     const d=el('div'),c=el('button',{type:'button',textContent:'Modifica'}),x=el('button',{type:'button',textContent:'Elimina'});
@@ -379,7 +380,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.n
 draw();
 (async()=>{
   const use=n=>LOCAL.use(n).catch(()=>null);
-  use('downloads')?.then(x=>{dl=x;$('down').hidden=!x});
+  use('downloads')?.then(x=>{dl=x;$('down').hidden=!x;if(SEND){$('down').textContent='Manda';$('down').className='send'}});
   [db,assets]=await Promise.all([use('db'),use('assets')]);
   if(!db){$('info').textContent='Memoria non disponibile';return say('Il browser non permette di salvare. Esci dalla navigazione privata e riprova.')}
   $('tools').hidden=false;space();
