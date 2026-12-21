@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chiavetta</title>
+<link rel="apple-touch-icon" href="chiavetta-icona.png">
+<link rel="icon" href="chiavetta-icona.png">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chiavetta">
+<meta name="theme-color" content="#0b3a42">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b3a42;--ink:#f3faf8;--card:#14525c;--blue:#ff8a66;--on:#0b2a30;--red:#ff8a66;--soft:#14525c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="shut">
+<style>
+header{padding-top:28px;text-align:center}
+h1{font-size:clamp(38px,8vw,52px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.03em}
+h1{margin-bottom:22px}#info{font-weight:700;font-size:20px;line-height:1.25}
+#stick{display:block;width:100%;max-width:620px;margin:auto;padding:0;background:none}
+.disk{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#face{transition:transform .15s}#stick:active #face{transform:scale(.95)}#stick.over #face{transform:scale(1.08)}
+.shut #stick{cursor:default}.shut #stick:active #face{transform:none}
+.busy #face{animation:bl .6s infinite alternate}@keyframes bl{to{background:#fff}}
+#lab{display:block;width:max-content;max-width:100%;margin:20px auto 0;background:var(--red);color:var(--on);border-radius:16px;padding:14px 26px;font-weight:700;font-size:17px}
+#room{max-width:420px;margin:24px auto 0}#gauge{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}#gauge i{display:block;height:100%;min-width:6px;background:var(--red)}#free{margin:6px 0 0;font-size:15px}
+.shut #room,.shut main,.shut #lab,.shut #tools{display:none}
+#pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px;max-width:360px;margin:28px auto 48px}
+#pick button{display:flex;flex-direction:column;align-items:center;gap:12px;background:none;padding:0;border-radius:20px;font-weight:700;font-size:19px;line-height:1.25;transition:transform .15s}#pick button:active{transform:scale(.95)}
+#pick b{max-width:100%;overflow-wrap:anywhere}#pick i,#face{display:grid;place-items:center;width:120px;height:120px;border-radius:50%;background:var(--red);color:var(--on);font-style:normal;font-weight:800;font-size:52px;line-height:1}
+#face.me{background:var(--ink)}#face svg{width:50px;height:50px;fill:var(--on)}
+#pick .new i,#face.new{background:var(--card);color:var(--ink);font-weight:500}
+.shut #msg{margin-top:10px}
+header:has(#pick:not([hidden])) #stick{display:none}header:has(#pick:not([hidden])) #ttl{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}header:has(#pick:not([hidden])) #msg{margin-top:0}
+#pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px;justify-content:center;margin:16px auto 40px}#pad button{height:72px;border-radius:50%;background:var(--card);font-size:27px;font-weight:500;padding:0;touch-action:manipulation}#pad button:active{background:var(--red);color:var(--on)}#pad button:last-child,#pad button:nth-child(10){font-size:15px;background:none}
+#info.pin{font-size:40px;letter-spacing:.3em;margin-right:-.3em}#tools{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}
+#tools button{background:var(--soft);color:var(--ink);border-radius:16px;padding:0 20px;font-weight:700}
+#msg{min-height:24px;margin:14px auto 0;max-width:60ch;font-weight:500}
+</style>
+<header>
+<h1 id="ttl">Chiavetta</h1>
+<button id="stick" type="button" aria-label="Aggiungi foto o video"><span class="disk"><i id="face" class="me" aria-hidden="true"></i><span id="info">Apro la chiavetta…</span></span><b id="lab">Aggiungi foto o video</b></button>
+<input id="file" type="file" accept="image/*,video/*" multiple hidden>
+<div id="room" hidden><div id="gauge" role="img"><i></i></div><p id="free"></p></div>
+<p id="msg" role="status"></p>
+<div id="pick" hidden></div>
+<div id="pad" hidden></div>
+<div id="tools" hidden><button id="key" type="button">Amici</button><button id="lock" type="button">Torna ai contatti</button><button id="npin" type="button">Cambia PIN</button></div>
+</header>
+<style>
+main{padding-block:14px 64px}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px}
+#tabs button{flex:none;padding:0 18px;border-radius:99px;background:var(--soft);font-weight:500}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+h2{font-size:21px;margin:22px 0 10px;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}}
+.grid button{aspect-ratio:1;padding:0;border-radius:14px;overflow:hidden;position:relative;background:var(--card)}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.grid svg{position:absolute;fill:#fff;width:24px;height:24px;padding:5px;border-radius:50%;background:#17152bcc}
+.grid .s{right:7px;bottom:7px;background:var(--ink);fill:var(--on)}
+.grid .p{left:7px;bottom:7px}.grid .h{right:7px;top:7px;background:var(--red);fill:var(--on)}
+.grid .more{font-size:52px;font-weight:500;line-height:1}
+#empty{text-align:center;max-width:42ch;margin:20px auto}
+</style>
+<main>
+<nav id="tabs" aria-label="Filtri e cartelle"></nav>
+<p id="empty" hidden></p>
+<div id="list"></div>
+</main>
+<style>
+dialog{border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#100e1c;color:#fff;color-scheme:dark}
+dialog[open]{display:flex;flex-direction:column}
+.top,.bar{display:flex;gap:8px;padding:10px 14px;align-items:center}
+.top span{flex:1;font-size:14px}
+dialog button{background:#2d2946;border-radius:12px;padding:0 15px;font-weight:500}
+#kd{margin:auto;width:min(92vw,420px);height:max-content;border-radius:26px;padding:24px;background:var(--card);color:var(--ink);color-scheme:inherit}#kd::backdrop{background:#100e1ccc}#kd h2{margin:0 0 8px;font-size:26px}#kd p{margin:0 0 14px}#kd input{width:100%;height:50px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);padding:0 14px;font-size:16px}#kd form div{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}#kd button{background:#1f6b77;color:var(--ink)}#kd button[type=submit]{background:var(--ink);color:var(--bg);flex:1}#kerr{color:#ffb59c;margin:10px 0 0!important}#kerr:empty{display:none}
+dialog button[aria-pressed=true],#del.sure{background:var(--red);color:#17152b}
+#rail{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+#rail div{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;height:100%}
+#rail img,#rail video{max-width:100%;max-height:100%;object-fit:contain;grid-area:1/1}
+.bar{flex-wrap:wrap;justify-content:center;padding-bottom:20px}
+#who{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}#who span{font-size:15px}
+#pals{display:grid!important;margin-top:0!important;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:18px}#pals:empty{display:none}#pals div{display:flex;align-items:center;gap:8px;margin:0!important;flex-wrap:nowrap!important}#pals b{flex:1;overflow-wrap:anywhere}#kd label{display:block;font-weight:700;margin:10px 0 4px}#kd button.sure{background:var(--red);color:var(--on)}
+.bar label{flex:1 1 100%;display:flex;align-items:center;gap:10px;max-width:520px}
+.bar input{flex:1;height:44px;border-radius:12px;border:0;background:#2d2946;padding:0 14px;color:#fff;font-size:16px}
+#vmsg{flex-basis:100%;text-align:center;font-size:14px;margin:0}#vmsg:empty{display:none}
+</style>
+<dialog id="view" aria-label="Foto o video a schermo intero">
+<div class="top"><span id="cap"></span><button id="prev" type="button" aria-label="Precedente">‹</button><button id="next" type="button" aria-label="Successivo">›</button><button id="close" type="button">Chiudi</button></div>
+<div id="rail"></div>
+<div class="bar"><div id="who" role="group" aria-label="Chi la vede"></div><label id="fl">Cartella <input id="folder" list="folders" maxlength="40" placeholder="Es. Vacanze" autocomplete="off"></label><datalist id="folders"></datalist>
+<button id="fav" type="button">Preferito</button><button id="down" type="button" hidden>Scarica</button><button id="del" type="button">Elimina</button><p id="vmsg" role="status"></p></div>
+</dialog>
+<dialog id="kd" aria-labelledby="kt"><form id="kf"><h2 id="kt">Amici</h2><p id="kp"></p><div id="pals"></div>
+<span id="nb"><label for="pname">Nome dell’amico</label><input id="pname" maxlength="20" autocomplete="off" placeholder="Es. Marco"></span>
+<p id="kerr" role="alert"></p><div><button type="button" id="kno">Chiudi</button><button type="submit" id="kok">Aggiungi</button></div></form></dialog>
+<script>
+/* memoria: tutto resta in questo browser (IndexedDB), niente viene inviato */
+const LOCAL=(()=>{
+  const files=new Map(),urls=new Map(),subs={},data={media:{},friends:{}};let d;
+  const tx=(s,m,f)=>new Promise((y,n)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error||Error('spazio finito sul telefono'))});
+  const emit=c=>(subs[c]||[]).forEach(f=>f({docs:Object.entries(data[c]).map(([id,v])=>({id,data:()=>v}))}));
+  const ready=new Promise((y,n)=>{const q=indexedDB.open('chiavetta',1);q.onupgradeneeded=()=>{q.result.createObjectStore('docs');q.result.createObjectStore('files')};q.onerror=()=>n(q.error);
+    q.onsuccess=async()=>{d=q.result;try{
+      const k=await tx('docs','readonly',s=>s.getAllKeys()),v=await tx('docs','readonly',s=>s.getAll());k.forEach((p,i)=>{const[c,id]=p.split('/');data[c][id]=v[i]});
+      const fk=await tx('files','readonly',s=>s.getAllKeys()),fv=await tx('files','readonly',s=>s.getAll());fk.forEach((id,i)=>files.set(id,fv[i]));y()}catch(e){n(e)}}});
+  ready.catch(()=>{});
+  const put=async(p,v)=>{const[c,id]=p.split('/');await tx('docs','readwrite',s=>s.put(v,p));data[c][id]=v;emit(c)};
+  const api={
+    db:{doc:p=>({set:v=>put(p,v),update:v=>{const[c,id]=p.split('/');return put(p,{...data[c][id],...v})},delete:async()=>{const[c,id]=p.split('/');await tx('docs','readwrite',s=>s.delete(p));delete data[c][id];emit(c)}}),
+      collection:c=>({onSnapshot:f=>{(subs[c]||=[]).push(f);queueMicrotask(()=>emit(c))}})},
+    assets:{upload:async b=>{const id=crypto.randomUUID();navigator.storage?.persist?.().catch(()=>{});await tx('files','readwrite',s=>s.put(b,id));files.set(id,b);return{id}},
+      delete:async id=>{await tx('files','readwrite',s=>s.delete(id));files.delete(id);if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}},
+      list:async()=>{const e=await navigator.storage.estimate();return{usage:{bytes:e.usage||0,maxBytes:e.quota,files:0,maxFiles:1e9}}}},
+    downloads:{save:async({filename,data})=>{const f=new File([data],filename,{type:data.type});
+      if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+      const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}}};
+  return{use:async n=>{await ready;return api[n]||null},get:id=>files.get(id),
+    url:id=>{if(!urls.has(id)&&files.has(id))urls.set(id,URL.createObjectURL(files.get(id)));return urls.get(id)||''}};
+})();
+{
+const $=i=>document.getElementById(i),MAX=1024*1024*1024,blob=i=>LOCAL.url(i);
+const PLAY='<svg class="p" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',HEART='<svg class="h" viewBox="0 0 24 24"><path d="M12 21C3 14 2 10 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 2-1 6-10 13z"/></svg>';
+const PEOPLE='<svg class="s" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="17" cy="9" r="3"/><path d="M1 21c0-9 14-9 14 0zM16 21c0-3-1-5-2-6 4-2 9 0 9 6z"/></svg>';
+let shut=true,space_='me',pin,want='',code='',first='',miss=0,until=0,away=0,guest=false,ck=null,sealed=[],pals=[],edit=null,db,assets,dl,rows=[],tab='all',shown=[],open=[],cur=0,busy=false,loaded=false,sure=0;
+const size=n=>n<1e9?(n/1e6).toLocaleString('it-IT',{maximumFractionDigits:1})+' MB':(n/1e9).toLocaleString('it-IT',{maximumFractionDigits:2})+' GB';
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+const say=t=>$('msg').textContent=t;
+const folders=(l=rows)=>[...new Set(l.map(r=>r.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const seen=r=>(r.pals||(r.shared?['amici']:[])).filter(i=>pals.some(p=>p.id===i));
+const pass=r=>tab==='all'||(tab==='fav'?r.fav:tab.startsWith('p:')?seen(r).includes(tab.slice(2)):tab==='image'||tab==='video'?r.kind===tab:'f:'+r.folder===tab);
+
+const GRID='<svg viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>';
+function mark(){
+  const p=pals.find(p=>p.id===space_),plus=!p&&space_==='new',f=$('face');
+  f.className=p?'':plus?'new':'me';
+  if(p||plus)f.textContent=p?[...p.name][0].toUpperCase():'+';else f.innerHTML=GRID;
+}
+function draw(){
+  if(shut){mark();$('list').replaceChildren();return}
+  const pal=pals.find(p=>p.id===space_);if(!pal)space_='me';mark();
+  const all=rows;let rs=pal?all.filter(r=>seen(r).includes(pal.id)):all;
+  if(!guest)$('ttl').textContent=pal?'Per '+pal.name:'Tutte';
+  const f=folders(rs);
+  if(tab.startsWith('p:')&&!pals.some(p=>'p:'+p.id===tab))tab='all';
+  if(tab.startsWith('f:')&&!f.includes(tab.slice(2)))tab='all';
+  const v=rs.filter(r=>r.kind==='video').length,p=rs.length-v;
+  if(loaded)$('info').textContent=rs.length?`${p} foto, ${v} video, ${size(rs.reduce((s,r)=>s+(r.size||0),0))}`:'Vuota e pronta';
+  
+  $('tabs').replaceChildren(...[['all','Tutto'],['image','Foto'],['video','Video'],...(guest?[]:[['fav','Preferiti'],...(pal?[]:pals.map(p=>['p:'+p.id,'Per '+p.name]))]),...f.map(x=>['f:'+x,x])].map(([k,t])=>{
+    const b=el('button',{type:'button',textContent:t});b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{tab=k;draw()};return b}));
+  $('folders').replaceChildren(...f.map(x=>el('option',{value:x})));
+  shown=rs.filter(pass);
+  $('empty').hidden=!loaded||!!shown.length;
+  $('empty').textContent=guest?(ck?'Con questa chiave non c’è niente da vedere. Controlla che sia uguale a quella del tuo amico.':'Scrivi la chiave che usi con il tuo amico per vedere le sue foto e i suoi video.'):rs.length?'Qui non c’è ancora niente.':pal?'Aggiungi la prima foto o il primo video di '+pal.name+'.':'Tocca «Aggiungi foto o video» per mettere dentro la prima foto o il primo video.';
+  const out=[];let last,g;
+  shown.forEach((r,i)=>{
+    const m=new Date(r.taken).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+    if(m!==last){last=m;out.push(el('h2',{textContent:m[0].toUpperCase()+m.slice(1)}),g=el('div',{className:'grid'}))}
+    const b=el('button',{type:'button'});b.setAttribute('aria-label',(r.kind==='video'?'Video ':'Foto ')+r.name);
+    b.innerHTML=(r.kind==='video'?PLAY:'')+(r.fav?HEART:'')+(!guest&&seen(r).length?PEOPLE:'');
+    if(r.thumb||r.kind==='image')b.prepend(el('img',{src:blob(r.thumb||r.asset),loading:'lazy',alt:''}));
+    b.onclick=()=>show(i);g.append(b);
+  });
+  if(out[1]&&(/^(all|image|video)$/.test(tab)||tab.startsWith('f:'))){
+    const b=el('button',{type:'button',className:'more',textContent:'+'});b.setAttribute('aria-label','Aggiungi foto o video');b.onclick=()=>$('file').click();out[1].prepend(b);
+  }
+  $('list').replaceChildren(...out);
+}
+
+/* spazio */
+async function space(){
+  if(guest||!assets)return;
+  try{
+    const u=(await assets.list()).usage,p=Math.min(100,u.bytes/u.maxBytes*100),left=Math.max(0,u.maxBytes-u.bytes);
+    $('gauge').firstElementChild.style.width=p+'%';
+    const m=n=>n>=2**30?(n/2**30).toLocaleString('it-IT',{maximumFractionDigits:1})+' GB':Math.floor(n/2**20)+' MB',t=`${m(left)} liberi su ${m(u.maxBytes)}`;$('free').textContent=t+(u.maxFiles-u.files<100?`, posto per circa ${Math.max(0,Math.floor((u.maxFiles-u.files)/2))} file`:'');
+    $('gauge').setAttribute('aria-label',t);$('room').hidden=false;
+  }catch{$('room').hidden=true}
+}
+
+/* aggiunta */
+const wait=(t,ev,ms)=>new Promise((y,n)=>{const k=setTimeout(()=>n(Error('tempo')),ms);t.addEventListener(ev,()=>{clearTimeout(k);y()},{once:true});t.addEventListener('error',()=>{clearTimeout(k);n(Error('formato'))},{once:true})});
+const jpeg=(src,w,h,max,q)=>new Promise((y,n)=>{const s=Math.min(1,max/Math.max(w,h)),c=el('canvas',{width:Math.round(w*s)||1,height:Math.round(h*s)||1});c.getContext('2d').drawImage(src,0,0,c.width,c.height);c.toBlob(b=>b?y(b):n(Error('formato')),'image/jpeg',q)});
+const short=n=>n.length>22?n.slice(0,10)+'…'+n.slice(-8):n;
+async function prepare(file,video){
+  const url=URL.createObjectURL(file);
+  try{
+    if(video){
+      const v=el('video',{muted:true,playsInline:true,preload:'auto'});
+      const w=wait(v,'loadeddata',6000);v.src=url;v.load();await w;
+      const s=wait(v,'seeked',3000);v.currentTime=Math.min(.5,(v.duration||1)/2);await s;
+      return{main:file,thumb:await jpeg(v,v.videoWidth,v.videoHeight,480,.8)};
+    }
+    const im=new Image(),w=wait(im,'load',15000);im.src=url;await w;
+    const ok=/^image\/(jpeg|png|webp|gif)$/.test(file.type);
+    return{main:ok?file:await jpeg(im,im.naturalWidth,im.naturalHeight,4000,.92),thumb:await jpeg(im,im.naturalWidth,im.naturalHeight,480,.8)};
+  }catch(e){if(!video&&!/^image\/(jpeg|png|webp|gif)$/.test(file.type))throw Error('Questo formato non si apre su questo dispositivo');return{main:file,thumb:null}}
+  finally{URL.revokeObjectURL(url)}
+}
+async function add(list){
+  if(guest||shut)return;
+  const files=[...list].filter(f=>/^(image|video)\//.test(f.type));
+  if(!files.length)return say('Scegli una foto o un video.');
+  if(busy)return say('Aspetta che finisca il caricamento in corso.');
+  if(!db||!assets)return say('Il browser non permette di salvare. Esci dalla navigazione privata e riprova.');
+  const pal=pals.find(p=>p.id===space_);
+  busy=true;$('stick').classList.add('busy');
+  const bad=[],folder=tab.startsWith('f:')?tab.slice(2):'';let ok=0;
+  for(let[i,f]of files.entries()){
+    const head=`${i+1} di ${files.length}: `;say(head+'carico '+short(f.name));
+    const ids=[];
+    try{
+      const video=f.type.startsWith('video/');
+      if(f.size>MAX)throw Error(`pesa ${size(f.size)}, il massimo è 1 GB`);
+      const p=await prepare(f,video);
+      const a=await assets.upload(p.main);ids.push(a.id);
+      let t=null;if(p.thumb)try{t=(await assets.upload(p.thumb)).id;ids.push(t)}catch{}
+      const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      const row={asset:a.id,thumb:t,kind:video?'video':'image',name:f.name,type:p.main.type,size:p.main.size,taken:f.lastModified||Date.now(),added:Date.now(),fav:false,folder,pals:pal?[pal.id]:[]};
+      await db.doc('media/'+id).set(row);
+      ok++;
+    }catch(e){bad.push(`${short(f.name)}, ${e.message||'errore'}`);for(const x of ids)assets.delete(x).catch(()=>{})}
+  }
+  busy=false;$('stick').classList.remove('busy');space();
+  say((ok?(ok===1?'1 file salvato. ':ok+' file salvati. '):'')+(bad.length?'Non salvati: '+bad.join('; '):''));
+}
+$('stick').onclick=()=>shut?0:$('file').click();
+$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('stick').classList.add('over')});
+addEventListener('dragleave',()=>$('stick').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('stick').classList.remove('over');add(e.dataTransfer.files)});
+
+/* schermo intero */
+const rail=$('rail'),now=()=>rows.find(r=>r.id===open[cur]?.id)||open[cur];
+function build(){
+  rail.replaceChildren(...open.map(r=>{const d=el('div');
+    d.append(r.kind==='video'?el('video',{src:blob(r.asset),controls:true,playsInline:true,preload:'none',poster:r.thumb?blob(r.thumb):''}):el('img',{src:blob(r.asset),alt:r.name,loading:'lazy'}));return d}));
+}
+function meta(){
+  const r=now();if(!r)return;
+  $('cap').textContent=`${cur+1} di ${open.length}, ${new Date(r.taken).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}, ${size(r.size||0)}`;
+  $('fav').setAttribute('aria-pressed',!!r.fav);who(r);
+  if(document.activeElement!==$('folder'))$('folder').value=r.folder||'';
+}
+function calm(){sure=0;$('del').textContent='Elimina';$('del').classList.remove('sure');$('vmsg').textContent=''}
+function show(i){open=[...shown];cur=i;build();$('view').showModal();rail.scrollTo({left:i*rail.clientWidth,behavior:'instant'});calm();meta()}
+const go=d=>{const i=Math.max(0,Math.min(open.length-1,cur+d));rail.scrollTo({left:i*rail.clientWidth,behavior:'smooth'})};
+rail.addEventListener('scroll',()=>{const i=Math.round(rail.scrollLeft/rail.clientWidth);if(i!==cur&&open[i]){$('folder').blur();cur=i;rail.querySelectorAll('video').forEach(v=>v.pause());calm();meta()}});
+addEventListener('resize',()=>{if($('view').open)rail.scrollTo({left:cur*rail.clientWidth,behavior:'instant'})});
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('view').addEventListener('keydown',e=>{if(/INPUT|VIDEO/.test(e.target.tagName))return;if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}if(e.key==='ArrowRight'){e.preventDefault();go(1)}});
+$('close').onclick=()=>$('view').close();
+$('view').addEventListener('close',()=>rail.replaceChildren());
+const save=async(r,p)=>{try{await db.doc('media/'+r.id).update(p)}catch{$('vmsg').textContent='Modifica non salvata. Riprova.'}};
+$('fav').onclick=()=>{const r=now();save(r,{fav:!r.fav})};
+let target;
+$('folder').onfocus=()=>target=now();
+$('folder').onchange=e=>save(target||now(),{folder:e.target.value.trim()});
+$('folder').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('down').onclick=async()=>{
+  const r=now();$('vmsg').textContent='Preparo il file…';
+  try{let n=r.name;if(r.type==='image/jpeg'&&!/\.jpe?g$/i.test(n))n=n.replace(/\.\w+$/,'')+'.jpg';
+    await dl.save({filename:n,data:LOCAL.get(r.asset)});$('vmsg').textContent=''}
+  catch{$('vmsg').textContent='File non scaricato.'}
+};
+$('del').onclick=async()=>{
+  if(!sure){sure=1;$('del').textContent='Elimina per sempre';$('del').classList.add('sure');return}
+  const r=now();calm();
+  try{
+    await db.doc('media/'+r.id).delete();
+    for(const x of[r.asset,r.thumb])if(x)await assets.delete(x).catch(()=>{});
+    space();open.splice(cur,1);
+    if(!open.length)return $('view').close();
+    cur=Math.min(cur,open.length-1);build();rail.scrollTo({left:cur*rail.clientWidth,behavior:'instant'});meta();
+  }catch{$('vmsg').textContent='Non eliminato. Riprova.'}
+};
+
+const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+function fresh(p){edit=p||null;$('kerr').textContent='';$('pname').value=p?p.name:'';$('kok').textContent=p?'Salva':'Aggiungi'}
+function askKey(p){fresh(p);list();$('kp').textContent='Dividi le foto e i video per amico. Le vedi solo tu, su questo telefono.';$('kd').showModal();$('pname').focus()}
+function list(){
+  $('pals').replaceChildren(...pals.map(p=>{
+    const d=el('div'),c=el('button',{type:'button',textContent:'Modifica'}),x=el('button',{type:'button',textContent:'Elimina'});
+    c.onclick=()=>{fresh(p);$('pname').focus()};
+    x.onclick=async()=>{
+      if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='Sicuro?';return}
+      x.disabled=true;
+      try{
+        for(const r of rows.filter(r=>seen(r).includes(p.id))){await db.doc('media/'+r.id).update({pals:seen(r).filter(i=>i!==p.id),shared:false})}
+        await db.doc('friends/'+p.id).delete();
+        if(edit?.id===p.id)fresh();
+      }catch{$('kerr').textContent='Amico non eliminato. Riprova.';x.disabled=false}
+    };
+    d.append(el('b',{textContent:p.name}),c,x);return d}));
+}
+$('key').onclick=()=>askKey();$('kno').onclick=()=>$('kd').close();
+let keying=false;
+$('kf').onsubmit=async e=>{
+  e.preventDefault();if(keying)return;
+  const name=$('pname').value.trim(),err=t=>$('kerr').textContent=t,was=edit;
+  if(!name)return err('Scrivi il nome del tuo amico.');
+  if(pals.some(p=>p.id!==was?.id&&p.name.toLowerCase()===name.toLowerCase()))return err('Hai già un amico con questo nome.');
+  keying=true;
+  try{
+    const id=was?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await db.doc('friends/'+id).set({name,added:was?.added||Date.now()});
+    fresh();$('kd').close();if(!was&&!$('view').open)space_=id;draw();if(!$('view').open)say(name+': contatto salvato.');
+  }catch{err('Non salvato. Riprova.')}
+  keying=false;
+};
+function who(r){
+  if(guest)return;
+  const on=seen(r),plus=el('button',{type:'button',textContent:'+ Amico'});plus.onclick=()=>askKey();
+  $('who').replaceChildren(el('span',{textContent:'Nelle foto di:'}),...pals.map(p=>{
+    const b=el('button',{type:'button',textContent:p.name}),was=on.includes(p.id);b.setAttribute('aria-pressed',was);
+    b.onclick=async()=>{
+      b.disabled=true;
+      try{
+        await db.doc('media/'+r.id).update({pals:was?on.filter(i=>i!==p.id):[...on,p.id],shared:false});
+        $('vmsg').textContent=was?'Tolta da '+p.name+'.':'Messa in '+p.name+'.';
+      }catch{$('vmsg').textContent='Non riuscito. Riprova.';b.disabled=false}
+    };return b}),plus);
+}
+/* PIN: blocca lo schermo, prima di mostrare foto e video */
+const hash=async(p,salt)=>b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']),256));
+const dots=()=>{$('info').textContent='●'.repeat(code.length)+'○'.repeat(4-code.length)};
+function choose(){
+  shut=true;want='';code=first='';tab='all';document.body.classList.add('shut');$('pad').hidden=true;$('pick').hidden=false;
+  for(const d of['view','kd'])if($(d).open)$(d).close();
+  $('ttl').textContent='Chiavetta';$('info').className='';$('info').textContent='Di chi?';say(pals.length?'Scegli un amico, poi scrivi il PIN':'Tocca + per aggiungere un amico');draw();
+  $('pick').replaceChildren(...[...pals.map(p=>[p.id,p.name,'']),['new','+ Nuovo contatto','new']].map(([id,t,c])=>{
+    const b=el('button',{type:'button',className:c});const face=el('i',{textContent:c==='new'?'+':[...t][0].toUpperCase()});face.setAttribute('aria-hidden','true');b.append(face);if(c==='new')b.setAttribute('aria-label','Nuovo contatto');else b.append(el('b',{textContent:t}));
+    b.onclick=()=>{space_=id;$('ttl').textContent=c==='new'?'Nuovo contatto':c?t:'Per '+t;ask(pin?'open':'new')};return b}));
+}
+function ask(m,t){
+  $('pick').hidden=true;
+  want=m;code='';first='';shut=true;document.body.classList.add('shut');$('pad').hidden=false;$('info').className='pin';
+  for(const d of['view','kd'])if($(d).open)$(d).close();
+  $('stick').setAttribute('aria-label','Chiusa con il PIN');
+  dots();draw();say(t||(m==='new'?'Scegli un PIN di 4 cifre':'Scrivi il tuo PIN'));
+}
+function open_(){
+  shut=false;code=first='';document.body.classList.remove('shut');$('pad').hidden=true;$('info').className='';$('info').textContent='';
+  $('stick').setAttribute('aria-label','Aggiungi foto o video');say('');$('pick').hidden=true;
+  const add_=space_==='new',p=pals.find(p=>p.id===space_);draw();
+  if(add_)askKey();
+}
+let testing=false;
+async function press(k){
+  if(testing||!shut||$('pad').hidden)return;
+  if(k!=='b'&&Date.now()<until)return say('Troppi tentativi. Aspetta '+Math.ceil((until-Date.now())/1000)+' secondi.');
+  if(k==='b')return choose();
+  if(k==='x')code=code.slice(0,-1);else if(code.length<4)code+=k;
+  dots();if(code.length<4)return;
+  testing=true;await new Promise(r=>setTimeout(r,120));
+  try{
+    if(want==='open'){
+      if(await hash(code,unb(pin.salt))===pin.h){miss=0;open_()}
+      else{code='';dots();if(++miss%5===0){until=Date.now()+30000;say('Troppi tentativi. Aspetta 30 secondi.')}else say('PIN sbagliato. Riprova.')}
+    }else if(!first){first=code;code='';dots();say('Ripeti lo stesso PIN')}
+    else if(first!==code)ask('new','I due PIN sono diversi. Scegline uno di nuovo.');
+    else{const salt=crypto.getRandomValues(new Uint8Array(16)),d={salt:b64(salt),h:await hash(code,salt),added:0};await db.doc('friends/pin').set(d);pin=d;open_();say('PIN salvato.')}
+  }catch{ask(want,'PIN non salvato. Riprova.')}
+  testing=false;
+}
+for(const k of[1,2,3,4,5,6,7,8,9,'b',0,'x']){const b=el('button',{type:'button',textContent:k==='x'?'Cancella':k==='b'?'Indietro':k});b.onclick=()=>press(k);$('pad').append(b)}
+addEventListener('keydown',e=>{if(!shut||e.metaKey||e.ctrlKey)return;if(/^\d$/.test(e.key))press(e.key);if(e.key==='Backspace')press('x')});
+$('lock').onclick=choose;$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(!guest&&!shut&&!busy&&pin&&Date.now()-away>60000)choose()});
+draw();
+(async()=>{
+  const use=n=>LOCAL.use(n).catch(()=>null);
+  use('downloads')?.then(x=>{dl=x;$('down').hidden=!x});
+  [db,assets]=await Promise.all([use('db'),use('assets')]);
+  if(!db){$('info').textContent='Memoria non disponibile';return say('Il browser non permette di salvare. Esci dalla navigazione privata e riprova.')}
+  $('tools').hidden=false;space();
+  db.collection('friends').onSnapshot(s=>{
+    const all=s.docs.map(d=>({...d.data(),id:d.id})),had=pin;
+    pin=all.find(d=>d.id==='pin')||(s.metadata?.fromCache?pin:null);
+        pals=all.filter(d=>d.id!=='pin').sort((a,b)=>a.added-b.added);
+    if(shut&&pin!==undefined&&(had===undefined||!$('pick').hidden))choose();
+    draw();if($('view').open)meta();if($('kd').open)list();
+  },()=>say('Non riesco a leggere il PIN. Chiudi e riapri la pagina.'));
+  const slow=setTimeout(()=>say('La chiavetta ci mette più del solito ad aprirsi…'),10000);
+  db.collection('media').onSnapshot(s=>{
+    clearTimeout(slow);if(!loaded&&!shut)say('');loaded=true;
+    rows=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.taken-a.taken||b.added-a.added);
+    draw();if($('view').open)meta();
+  },e=>{clearTimeout(slow);$('info').textContent='Chiavetta non leggibile';say('Non riesco a leggere i file. Chiudi e riapri la pagina.')});
+})();
+}
+</script>
+</body></html>
