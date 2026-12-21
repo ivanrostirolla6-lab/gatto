@@ -363,10 +363,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(I
 let picking=0;$('pb').addEventListener('click',()=>picking=Date.now());$('pf').addEventListener('change',()=>picking=0);
 function lockUp(e){if(call||picking&&Date.now()-picking<120000)return;if(e?.type==='blur'&&!$('bv').hidden)return;document.documentElement.classList.add('cover');void document.body.offsetHeight;const was=['chat','pin','key','opt','med','big','pv'].some(id=>!$(id).hidden);$('tx').blur();for(const id of['chat','pin','key','opt','med','big','pv'])$(id).hidden=true;if(was)setTimeout(()=>$('hm').click(),0);pd=p1='';try{shut()}catch(e){}for(const v of SW.values())clearTimeout(v);SW.clear();VIS.clear();pic='';try{unv()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lockUp()});addEventListener('pagehide',lockUp);if(!framed)addEventListener('blur',lockUp);const uncover=()=>document.documentElement.classList.remove('cover');for(const ev of['focus','pageshow','pointerdown'])addEventListener(ev,uncover);document.addEventListener('visibilitychange',()=>{if(!document.hidden)uncover()}); // anche quando apri il selettore delle app dell'iPhone
-/* se non tocchi la chat per 30 secondi, si chiude da sola e torna al gioco */
+/* se non tocchi la chat per 10 secondi, si chiude da sola e torna al gioco */
 let idle=Date.now();const poke=()=>idle=Date.now();for(const ev of['pointerdown','keydown','input','scroll','touchmove'])addEventListener(ev,poke,true);
 setInterval(()=>{const open=['chat','pin','key','opt','med','big','pv'].some(id=>!$(id).hidden);if(!open||call||picking&&Date.now()-picking<120000||!$('bv').hidden&&!$('bv').paused){if(!open)idle=Date.now();return}
-  if(Date.now()-idle>30000){lockUp();uncover()}},2000);
+  if(Date.now()-idle>10000){lockUp();uncover()}},2000);
 
 paint();if(R.word&&window.crypto?.subtle)enter();
 }</script>
