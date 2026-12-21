@@ -34,7 +34,6 @@ h1{font-size:clamp(36px,9vw,52px);line-height:1.05;font-weight:700;margin:0;text
 #shelf svg{width:112px;height:auto;display:block;margin:0 auto}
 #shelf b{display:block;height:10px;background:var(--sun);border-radius:5px;margin:0 2px 8px}
 #shelf span{overflow-wrap:anywhere}
-.live{display:block;font-weight:600;font-size:15px;color:#0a5f57}.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#0f9a8c;margin-right:6px}.off{color:var(--ink);font-weight:400}.off::before{background:#fff}
 #pad{display:grid;grid-template-columns:repeat(3,74px);gap:12px 20px;justify-content:center;padding:6px 0 40px}
 #pad button{height:74px;border-radius:50%;background:var(--deep);font-size:28px;padding:0}#pad button:active{background:var(--sun);color:var(--on)}#pad .t{font-size:16px;background:none}
 #pinpic svg{width:120px;height:auto;display:block;margin:12px auto 0}
@@ -76,7 +75,7 @@ h2{font-size:21px;line-height:1.2;margin:18px auto 8px;padding:0 16px;max-width:
 <button id="pickf" type="button"><svg class="ic" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 23l8-8 6 6 4-4 8 7"/><circle cx="21" cy="11" r="2"/></svg>Galleria</button>
 </div>
 <p id="msg" role="status"></p>
-<div id="sum"><b id="count"></b><span id="on" class="live" hidden></span><span id="free"></span></div>
+<div id="sum"><b id="count"></b><span id="free"></span></div>
 <p id="linkp" hidden style="text-align:center;margin:12px 16px 0"><button class="btn" id="link" type="button"></button></p>
 <div id="insp" hidden style="margin:12px 16px 0;text-align:center"><button class="btn" id="ins" type="button"></button><p id="inst" style="margin:6px auto 0;max-width:44ch"></p></div>
 <nav id="tabs" aria-label="Filtri e cartelle"></nav>
@@ -188,7 +187,6 @@ function paint(){
   $('shelf').replaceChildren(...[...pals.map(p=>[p.id,p.name]),...(orphans().length?[['me','Altre foto']]:[]),['new','Nuovo amico']].map(([id,n])=>{
     const b=el('button',{type:'button'}),p=pals.some(p=>p.id===id);
     b.append(can(p?hue(id):id==='me'?'#fff':'#ffeeb0',p?ini(n):id==='me'?'…':'+',id==='new'),el('b'),el('span',{textContent:n}));
-    if(online(id))b.append(el('span',{className:'live',textContent:'Online'}));
     b.onclick=()=>{space_=id;$('ttl').textContent=n;ask(pin?'open':'new')};return b}));
 }
 const dots=()=>{[...$('dots').children].forEach((i,n)=>i.className=n<code.length?'on':'');$('dots').setAttribute('aria-label',code.length+' cifre su 4')};
@@ -231,7 +229,6 @@ function draw(){
   if(tab.startsWith('f:')&&!f.includes(tab.slice(2)))tab='all';
   $('count').textContent=loaded?`${rs.length-v} foto, ${v} video`:'Apro…';
   for(const i of['snap','shoot','pickf'])$(i).hidden=!p;
-  $('on').hidden=!p?.key;$('on').textContent=p&&online(p.id)?'Online adesso':'Non è online';$('on').className=p&&online(p.id)?'live':'live off';
   $('linkp').hidden=!p||!!p.key;if(p)$('link').textContent='Collega '+p.name;
   $('insp').hidden=!p?.key;if(p?.key)together(p);
   $('tabs').hidden=!rs.length;
@@ -357,7 +354,8 @@ const due=(p,r)=>p.insieme||r.auto;
 function together(p){
   const l=left(p),n=l.filter(r=>due(p,r)).length,old=l.length-n;
   $('ins').hidden=!old;$('ins').textContent=old===1?'Manda anche quella già dentro':`Manda anche le ${old} già dentro`;
-  $('inst').textContent=n&&!online(p.id)?`${n===1?'1 file parte':n+' file partono'} appena ${p.name} è online.`:`Quello che aggiungi qui arriva subito a ${p.name}.`;
+  const w=n===1?'1 file':n+' file',got=rows.filter(r=>(r.sent||[]).includes(p.id)).length;
+  $('inst').textContent=n?(online(p.id)?`Mando ${w} a ${p.name}…`:`${w} in attesa: ${n===1?'arriva':'arrivano'} appena ${p.name} apre Gelato.`):got?`Arrivato tutto a ${p.name}.`:`Quello che aggiungi qui arriva a ${p.name}.`;
 }
 async function share(){
   if(moving||busy||Object.keys(outs).length)return;
@@ -415,7 +413,7 @@ async function hear(l,m,c){
   else if(o.k==='ok'&&outs[o.mid]?.l===l){const x=outs[o.mid];x.ok=true;delete outs[o.mid];note('Arrivato a '+x.name+'.');const r=rows.find(r=>r.id===x.row);if(r&&!(r.sent||[]).includes(l.id))db.doc('media/'+r.id).update({sent:[...(r.sent||[]),l.id]}).catch(()=>{})}
 }
 async function offer(p,r){
-  const l=links[p.id];if(!l?.ck||!online(p.id))return note(p.name+' non è più online.');
+  const l=links[p.id];if(!l?.ck||!online(p.id))return;
   let f=LOCAL.get(r.asset);if(!f)return note('File non trovato.');
   let type=r.type;
   if(r.kind==='image'&&f.size>2.5e6&&type!=='image/gif'){const u=URL.createObjectURL(f);try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;f=await jpeg(im,im.naturalWidth,im.naturalHeight,2560,.88);type='image/jpeg'}catch{}finally{URL.revokeObjectURL(u)}}
@@ -428,7 +426,7 @@ async function offer(p,r){
   await tell(l,head);await pause(300);
   await pump(o,[...Array(o.total).keys()]);
   for(let n=0;n<8&&outs[mid];n++){await pause(5000);if(outs[mid]&&!o.busy)await tell(l,head)}
-  if(outs[mid]&&!o.busy){delete outs[mid];note('Non è arrivato a '+p.name+'. Riprova quando è online.')}
+  if(outs[mid]&&!o.busy){delete outs[mid];note('Non è arrivato a '+p.name+'. Riprovo appena apre Gelato.')}
   return o.ok?'ok':'';
 }
 async function pump(o,list){
@@ -513,7 +511,7 @@ $('kf').onsubmit=async e=>{
   keying=false;
 };
 function sendTo(r){
-  $('send').replaceChildren(...pals.filter(p=>online(p.id)).map(p=>{const b=el('button',{type:'button',className:'sure',textContent:'Manda a '+p.name});b.onclick=()=>offer(p,r);return b}));
+  $('send').replaceChildren(...pals.filter(p=>p.key&&left(p).some(x=>x.id===r.id&&!due(p,x))).map(p=>{const b=el('button',{type:'button',className:'sure',textContent:'Manda a '+p.name});b.onclick=async()=>{b.disabled=true;try{await db.doc('media/'+r.id).update({auto:true});$('vmsg').textContent=online(p.id)?'Mando a '+p.name+'…':'Arriva appena '+p.name+' apre Gelato.';share()}catch{$('vmsg').textContent='Non riuscito. Riprova.';b.disabled=false}};return b}));
 }
 function who(r){
   sendTo(r);
