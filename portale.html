@@ -424,7 +424,7 @@ async function add(list){
       ok++;
     }catch(e){bad.push(`${short(f.name)}, ${e.message||'errore'}`);for(const x of ids)assets.delete(x).catch(()=>{})}
   }
-  busy=false;document.body.classList.remove('busy');space();setTimeout(share,600);
+  busy=false;document.body.classList.remove('busy');space();setTimeout(share,0);
   say((quiet?'Un video è rimasto senza audio. ':'')+(bad.length?'Problemi: '+bad.join('; '):''));
 }
 for(const[b,i]of[['snap','fshot'],['pickf','file']]){$(b).onclick=()=>{if(busy)return;camera=true;$(i).click()};$(i).onchange=e=>{camera=false;add(e.target.files);e.target.value=''};$(i).addEventListener('cancel',()=>camera=false)}
@@ -642,8 +642,8 @@ async function connect(){
   if(conns.length)return;
   for(const u of BROKERS){
     const c=mqtt.connect(u,{reconnectPeriod:5000,connectTimeout:9000,keepalive:30,clean:true});conns.push(c);
-    c.on('connect',()=>{for(const l of Object.values(links))if(l.topic)sub(c,l)});c.on('close',()=>{c.ready={}});
-    c.on('message',(t,m)=>{const l=Object.values(links).find(l=>l.topic&&(l.topic===t||t.startsWith(l.topic+'/b/')));if(l)l.topic===t?hear(l,m,c):mail(l,t,m,c)});c.on('error',()=>{});
+    c.on('connect',()=>{for(const l of Object.values(links))if(l.topic)sub(c,l)});c.on('close',()=>{c.ready={}});c.on('connect',()=>c.last=Date.now());
+    c.on('message',(t,m)=>{c.last=Date.now();const l=Object.values(links).find(l=>l.topic&&(l.topic===t||t.startsWith(l.topic+'/b/')));if(l)l.topic===t?hear(l,m,c):mail(l,t,m,c)});c.on('error',()=>{});
   }
 }
 async function beam(l,bytes,only){
@@ -654,7 +654,7 @@ const tell=(l,o)=>{const j=enc.encode(JSON.stringify({...o,s:MY,ts:Date.now()}))
 const hello=l=>{if(l?.ck&&!document.hidden)tell(l,{k:'hi'})};
 const refresh=()=>{if(step==='open')draw();showSeen()};
 let state='';
-setInterval(()=>{Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)).join();if(s!==state){state=s;refresh()}flush();share()},4000);
+setInterval(()=>{alive();Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)).join();if(s!==state){state=s;refresh()}flush();share()},4000);
 addEventListener('pagehide',()=>Object.values(links).forEach(l=>l.ck&&tell(l,{k:'bye'})));
 async function hear(l,m,c){
   let b;try{m=new Uint8Array(m);b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},l.ck,m.slice(12)))}catch{return}
@@ -730,31 +730,31 @@ async function arrive(l,r){
 }
 
 /* posta: foto, video piccoli e messaggi si lasciano cifrati sui server pubblici; l'altro telefono li ritira quando apre, anche se il primo è chiuso, poi li cancella */
-const BOX=9e5,small=r=>r.size<=BOX||r.kind==='image'&&r.type!=='image/gif',packed={},parts={};
+const BOX=9e5,BIG=30000,small=r=>r.size<=BOX||r.kind==='image'&&r.type!=='image/gif',packed={},parts={};
 const DEV=(()=>{let d=mem('portale-tel');if(!/^[a-z0-9]{10}$/.test(d||'')){d=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>(x%36).toString(36)).join('');mem('portale-tel',d)}return d})();
 let had;try{had=new Set(JSON.parse(mem('portale-avute')||'[]'))}catch{had=new Set()}
 const keep=k=>{had.add(k);mem('portale-avute',JSON.stringify(had=new Set([...had].slice(-600)),(_,v)=>v instanceof Set?[...v]:v))};
 const stamp=r=>r.da||!r.auto?'':(r.sent||[]).length?', arrivata':r.post?', spedita':', in partenza…';
 function sub(c,l){
   c.seen||=new Set();c.put||=new Set();c.ready||={};
-  c.subscribe([l.topic,l.topic+'/b/#'],{qos:1},()=>{hello(l);setTimeout(()=>{if(c.connected){c.ready[l.topic]=1;mailOut()}},1500)});
+  c.subscribe([l.topic,l.topic+'/b/#'],{qos:1},()=>{hello(l);setTimeout(()=>{if(c.connected){c.ready[l.topic]=1;mailOut()}},500)});
 }
 const wipe=t=>conns.forEach(c=>{if(c.connected)c.publish(t,'',{retain:true,qos:1});c.seen?.delete(t)});
 function wipeOwn(id){delete packed[id];const all=new Set();for(const c of conns){for(const t of c.seen||[])if(t.includes('/b/'+DEV+'/'+id+'/'))all.add(t)}all.forEach(wipe)}
 async function pack(l,id,head,data=new Uint8Array()){
   const h=enc.encode(JSON.stringify(head)),b=new Uint8Array(4+h.length+data.length);new DataView(b.buffer).setUint32(0,h.length);b.set(h,4);b.set(data,4+h.length);
-  const n=Math.ceil(b.length/CH),out=[];
+  const n=Math.ceil(b.length/BIG),out=[];
   for(let i=0;i<n;i++){
-    const m=enc.encode(JSON.stringify({id,i,n})),d=b.subarray(i*CH,(i+1)*CH),x=new Uint8Array(1+m.length+d.length);x[0]=m.length;x.set(m,1);x.set(d,1+m.length);
+    const m=enc.encode(JSON.stringify({id,i,n})),d=b.subarray(i*BIG,(i+1)*BIG),x=new Uint8Array(1+m.length+d.length);x[0]=m.length;x.set(m,1);x.set(d,1+m.length);
     const iv=crypto.getRandomValues(new Uint8Array(12)),e=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},l.ck,x)),y=new Uint8Array(12+e.length);y.set(iv);y.set(e,12);out.push(y);
   }
   return packed[id]=out;
 }
 async function photo(r){
   let f=LOCAL.get(r.asset),type=r.type;if(!f)return null;
-  if(r.kind==='image'&&type!=='image/gif'&&f.size>25e4){
+  if(r.kind==='image'&&type!=='image/gif'&&f.size>16e4){
     const u=URL.createObjectURL(f);
-    try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;let g=await jpeg(im,im.naturalWidth,im.naturalHeight,1600,.76);if(g.size>BOX)g=await jpeg(im,im.naturalWidth,im.naturalHeight,1280,.6);if(g.size<f.size){f=g;type='image/jpeg'}}finally{URL.revokeObjectURL(u)}
+    try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;let g=await jpeg(im,im.naturalWidth,im.naturalHeight,1280,.72);if(g.size>4e5)g=await jpeg(im,im.naturalWidth,im.naturalHeight,1280,.5);if(g.size<f.size){f=g;type='image/jpeg'}}finally{URL.revokeObjectURL(u)}
   }
   if(f.size>BOX*1.5||!OKTYPE.test(type))return null;
   return[{k:'m',name:r.name.slice(0,120),type,kind:r.kind,taken:r.taken,size:f.size},new Uint8Array(await f.arrayBuffer())];
@@ -762,10 +762,17 @@ async function photo(r){
 /* lascia un pacco su un server; vero quando il server ha confermato tutti i pezzi */
 async function drop(c,l,id,list){
   const at=l.topic+'/b/'+DEV+'/'+id+'/';if(list.every((_,i)=>c.seen.has(at+i)))return true;
-  const w=[];for(let i=0;i<list.length;i++){if(!c.connected)return false;w.push(new Promise(y=>c.publish(at+i,list[i],{retain:true,qos:1},e=>y(!e))));if(i%4===3)await pause(40)}
+  const w=[];for(let i=0;i<list.length;i++){if(!c.connected)return false;w.push(new Promise(y=>c.publish(at+i,list[i],{retain:true,qos:1},e=>y(!e))));if(i%4===3)await pause(10)}
   return Promise.race([Promise.all(w).then(x=>x.every(Boolean)),pause(40000).then(()=>false)]);
 }
-let mailing=false,again=false;
+let mailing=false,again=false,kick=()=>{};
+/* dopo la fotocamera o un'altra app il collegamento può essere morto senza dirlo: il telefono sente il proprio saluto ogni 4 secondi, se manca si ricollega subito */
+function alive(){
+  if(document.hidden)return;
+  for(const c of conns)if(c.connected&&Object.values(links).some(l=>l.topic)&&Date.now()-(c.last||0)>9500){c.last=Date.now();c.ready={};c.put?.clear();c.seen?.clear();c.end(true,{},()=>c.reconnect());kick()}
+    else if(!c.connected&&!c.reconnecting&&!c.disconnecting)try{c.reconnect()}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){alive();Object.values(links).forEach(hello);setTimeout(mailOut,700)}});
 async function mailOut(){
   if(mailing)return void(again=true);mailing=true;again=false;
   try{for(const p of pals){
@@ -779,7 +786,7 @@ async function mailOut(){
       await Promise.race([Promise.all(to.map(async c=>{
         c.put.add(l.topic+j.id);const ok=await drop(c,l,j.id,list);if(!ok)return void c.put.delete(l.topic+j.id);
         if(!told){told=true;await db.doc(j.doc).update({post:true}).catch(()=>{})}
-      })),pause(12000)]);
+      })),pause(12000),new Promise(y=>kick=y)]);
     }
   }}catch{}
   mailing=false;if(again)setTimeout(mailOut,200);
