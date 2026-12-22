@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portale video</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#03060f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&display=swap">
+<style>
+/* Stesso aspetto di Portale: nero e neon blu */
+:root{color-scheme:dark;--deep:#0b1a3d;--on:#07040f;--holo:linear-gradient(135deg,#19f5ff,#3f97ff 48%,#6a8cff)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;color:#fff;font:18px/1.4 Oxanium,system-ui,sans-serif;background:radial-gradient(90vw 60vh at 0 0,#0b2f8f,transparent),radial-gradient(90vw 60vh at 100% 100%,#0a3fa8,transparent),#03060f}
+button{font:inherit;font-weight:700;color:var(--on);border:0;cursor:pointer;min-height:56px;touch-action:manipulation}:focus-visible{outline:3px solid #19f5ff;outline-offset:3px}
+#wait{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+h1{margin:0;font-size:clamp(32px,9vw,46px);line-height:1.05}#say{margin:0;min-height:52px;max-width:32ch}
+#enter{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;background:var(--holo);box-shadow:0 0 50px #2f8bff99;font-size:26px}#enter svg{display:block;width:44%;margin:0 auto 6px;fill:var(--on)}#enter:active{transform:scale(.95)}
+#ring{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;border:10px solid #17336f;border-top-color:#19f5ff;border-bottom-color:#6a8cff;animation:t 2.4s linear infinite}@keyframes t{to{transform:rotate(360deg)}}
+#far{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#03060f}
+#near{position:fixed;right:14px;top:max(14px,env(safe-area-inset-top));width:29vw;max-width:170px;aspect-ratio:3/4;object-fit:cover;border-radius:4px 24px 4px 24px;border:3px solid #19f5ff;background:var(--deep);z-index:2}#near.mir{transform:scaleX(-1)}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;justify-content:center;padding:14px 16px max(22px,env(safe-area-inset-bottom))}
+#bar button{flex:1;max-width:130px;background:#0b1a3de6;color:#fff;border-radius:6px 20px 6px 20px;box-shadow:inset 0 0 0 2px #3f97ff}#bar [aria-pressed=true]{background:#fff;color:var(--on)}#bar #end{background:#ff3b5c;color:var(--on);box-shadow:none}
+#net{position:fixed;left:14px;top:max(14px,env(safe-area-inset-top));z-index:2;margin:0;max-width:58vw;background:#03060fcc;border-radius:12px;padding:6px 12px}#net:empty{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<section id="wait"><h1 id="ttl">Videochiamata</h1>
+<button id="enter" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/></svg>Entra</button>
+<div id="ring" hidden></div><p id="say" role="status">Tocca Entra e permetti videocamera e microfono.</p></section>
+<video id="far" autoplay playsinline hidden></video><video id="near" autoplay playsinline muted hidden></video>
+<p id="net" role="status"></p>
+<div id="bar" hidden><button id="mute" type="button" aria-pressed="false">Muto</button><button id="flip" type="button">Gira</button><button id="end" type="button">Chiudi</button></div>
+<script>
+{
+/* Immagini e voce vanno dirette da un telefono all'altro (WebRTC, cifrato). I server MQTT portano solo l'invito, cifrato con un codice
+   ricavato dalla chiave dei due amici: arriva dopo # nel link, quindi non viene mandato a nessun sito. */
+const $=i=>document.getElementById(i),say=t=>$('say').textContent=t,net=t=>$('net').textContent=t,enc=new TextEncoder(),dec=new TextDecoder();
+const BROKERS=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),rid=()=>hex(crypto.getRandomValues(new Uint8Array(8)));
+let code=(location.hash.match(/^#v-([0-9a-f]{32})$/)||[])[1]||'';
+try{if(code)sessionStorage.setItem('portale-video',code);else code=sessionStorage.getItem('portale-video')||''}catch{}
+if(location.hash)history.replaceState(null,'',location.pathname);
+const ME=rid(),seen=new Set(),conns=[];
+let key,topic,mine=null,call=null,face='user',on=false,beat=0,lib;
+if(!code){$('enter').hidden=true;say('Apri questa pagina da Portale: scegli un amico e tocca Videochiamate.')}
+else if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){$('enter').hidden=true;say('Questo browser non può videochiamare. Apri il link in Safari o Chrome.')}
+const loadLib=()=>lib||=new Promise((y,n)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';x.integrity='sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W';x.crossOrigin='anonymous';x.onload=y;x.onerror=()=>{lib=null;x.remove();n(Error('rete'))};document.head.append(x)});
+async function send(o){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify({...o,by:ME,q:rid(),ts:Date.now()})))),m=new Uint8Array(12+c.length);
+  m.set(iv);m.set(c,12);for(const x of conns)if(x.connected)x.publish(topic,m);
+}
+const hi=()=>{if(on)send({k:'hi',with:call?.peer||''}).catch(()=>{})};
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,2500)});
+function view(live){$('wait').hidden=live;$('far').hidden=!live}
+function drop(t){
+  const k=call;call=null;if(k){clearInterval(k.iv);clearTimeout(k.to);k.pc.ontrack=k.pc.onconnectionstatechange=null;k.pc.close()}
+  $('far').srcObject=null;net('');if(on){view(false);say(t||'Aspetto il tuo amico…')}
+}
+function open_(peer,id){
+  const pc=new RTCPeerConnection({iceServers:ICE}),k=call={peer,id,pc};
+  for(const t of mine.getTracks())pc.addTrack(t,mine);
+  pc.ontrack=e=>{const v=$('far');if(v.srcObject!==e.streams[0]){v.srcObject=e.streams[0];v.play().catch(()=>{})}};
+  pc.onconnectionstatechange=()=>{
+    if(call!==k)return;const s=pc.connectionState;
+    if(s==='connected'){k.live=true;clearInterval(k.iv);clearTimeout(k.to);net('');view(true);navigator.wakeLock?.request('screen').catch(()=>{})}
+    else if(s==='disconnected'){net('Rete debole…');clearTimeout(k.to);k.to=setTimeout(()=>call===k&&drop(),9000)}
+    else if(s==='failed')drop('Le due reti non si collegano. Provate tutti e due con il Wi-Fi.');
+  };
+  say('Mi collego…');k.to=setTimeout(()=>call===k&&!k.live&&drop('Le due reti non si collegano. Provate tutti e due con il Wi-Fi.'),30000);
+  return k;
+}
+/* chi ha il numero più piccolo chiama, l'altro risponde: così non si chiamano a vicenda */
+async function hear(raw){
+  let o;try{raw=new Uint8Array(raw);o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))))}catch{return}
+  if(!on||o.by===ME||typeof o.by!=='string'||typeof o.q!=='string'||seen.has(o.q)||!(Math.abs(Date.now()-o.ts)<9e7))return;seen.add(o.q);
+  try{
+    if(o.k==='hi'){
+      if(o.with&&o.with!==ME)return;
+      if(!call){hi();if(ME<o.by){
+        const k=open_(o.by,rid());await k.pc.setLocalDescription(await k.pc.createOffer());await gathered(k.pc);if(call!==k)return;
+        const go=()=>send({k:'offer',to:o.by,c:k.id,d:k.pc.localDescription.sdp}).catch(()=>{});go();k.iv=setInterval(go,4000)}}
+    }else if(o.to!==ME)return;
+    else if(o.k==='offer'&&typeof o.d==='string'){
+      if(call?.id===o.c)return void call.again?.();if(call?.live&&call.peer!==o.by)return;if(call)drop();
+      const k=open_(o.by,o.c);await k.pc.setRemoteDescription({type:'offer',sdp:o.d});await k.pc.setLocalDescription(await k.pc.createAnswer());await gathered(k.pc);if(call!==k)return;
+      k.again=()=>send({k:'ans',to:o.by,c:k.id,d:k.pc.localDescription.sdp}).catch(()=>{});k.again();
+    }else if(o.k==='ans'&&call?.id===o.c&&!call.done&&typeof o.d==='string'){call.done=true;clearInterval(call.iv);await call.pc.setRemoteDescription({type:'answer',sdp:o.d})}
+    else if(o.k==='bye'&&call?.peer===o.by)drop('Il tuo amico è uscito.');
+  }catch{if(call&&!call.live)drop()}
+}
+const cam=f=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});
+$('enter').onclick=async()=>{
+  $('enter').disabled=true;say('Apro la videocamera…');
+  try{mine=await cam('user')}catch{$('enter').disabled=false;return say('Permetti videocamera e microfono per questa pagina, poi tocca di nuovo Entra.')}
+  $('near').srcObject=mine;$('near').className='mir';$('near').hidden=$('bar').hidden=$('ring').hidden=false;$('enter').hidden=true;on=true;say('Aspetto il tuo amico…');
+  try{
+    if(!key){
+      const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('portale-stanza-v1'),iterations:50000,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']),384));
+      key=await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);topic='portale1/'+hex(b.slice(32));
+    }
+    await loadLib();
+  }catch{leave();return say('Non riesco a collegarmi a internet. Riprova.')}
+  if(!on)return;
+  if(!conns.length)for(const u of BROKERS){const c=mqtt.connect(u,{reconnectPeriod:5000,connectTimeout:9000,keepalive:30,clean:true});conns.push(c);c.on('connect',()=>c.subscribe(topic,hi));c.on('message',(t,m)=>hear(m));c.on('error',()=>{})}
+  hi();clearInterval(beat);beat=setInterval(()=>{hi();if(!call&&on&&!conns.some(c=>c.connected))say('Cerco il collegamento…');else if(!call&&/^Cerco/.test($('say').textContent))say('Aspetto il tuo amico…')},3000);
+};
+function leave(){
+  if(call)send({k:'bye',to:call.peer}).catch(()=>{});on=false;clearInterval(beat);drop();mine?.getTracks().forEach(t=>t.stop());mine=null;$('near').srcObject=null;
+  $('near').hidden=$('bar').hidden=$('ring').hidden=true;$('enter').hidden=$('enter').disabled=false;view(false);$('mute').setAttribute('aria-pressed',false);say('Chiamata chiusa. Tocca Entra per ricominciare, o torna a Portale.');
+}
+$('end').onclick=leave;addEventListener('pagehide',()=>{if(call)send({k:'bye',to:call.peer}).catch(()=>{})});
+$('mute').onclick=()=>{const t=mine?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('mute').setAttribute('aria-pressed',!t.enabled)}};
+$('flip').onclick=async()=>{
+  const old=mine?.getVideoTracks()[0];if(!old)return;$('flip').disabled=true;const want=face==='user'?'environment':'user';old.stop(); /* l'iPhone apre una sola videocamera alla volta */
+  const get=f=>navigator.mediaDevices.getUserMedia({video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});let s,f=want;
+  try{s=await get(want)}catch{f=face;s=await get(face).catch(()=>null)}
+  if(s&&!mine)s.getTracks().forEach(t=>t.stop());
+  else if(s){const t=s.getVideoTracks()[0];face=f;mine.removeTrack(old);mine.addTrack(t);$('near').srcObject=mine;$('near').className=f==='user'?'mir':'';await call?.pc.getSenders().find(x=>x.track===old||x.track?.kind==='video')?.replaceTrack(t).catch(()=>{})}
+  $('flip').disabled=false;
+};
+}
+</script></body></html>
