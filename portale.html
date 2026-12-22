@@ -272,7 +272,7 @@ function ring(){
   if(Object.values(keys()).includes(gift))gift='';
   $('who1').textContent=pals.length&&!gift?'Chi apri?':'Tocca +';say(gift?'Hai un invito':pals.length?'':'Aggiungi il tuo primo amico');
   const open_=(id,n)=>()=>{space_=id;$('ttl').textContent=n;ask(pin?'open':'new')};
-  nodes([...pals.map(p=>[ini(p.name),p.name+(unread(p.id)?', nuovi messaggi':''),unread(p.id)?'new':'',open_(p.id,p.name)]),...(orphans().length?[['…','Altre foto','',open_('me','Altre foto')]]:[]),['+','Nuovo amico','add',open_('new','Nuovo amico')]]);
+  nodes([...pals.map(p=>[ini(p.name),p.name+(unread(p.id)||newPics(p.id)?', novità':''),unread(p.id)||newPics(p.id)?'new':'',open_(p.id,p.name)]),...(orphans().length?[['…','Altre foto','',open_('me','Altre foto')]]:[]),['+','Nuovo amico','add',open_('new','Nuovo amico')]]);
   if(pals.length>1&&!gift)say(pals.map(p=>p.name).join(', '));
 }
 const dots=()=>{[...$('dots').children].forEach((i,n)=>i.className=n<code.length?'on':'');$('dots').setAttribute('aria-label',code.length+' cifre su 4')};
@@ -472,10 +472,13 @@ let raw=[],msgs={},pass_=0,armed='';const tags={},opened_=new Map();
 const tagOf=async k=>tags[k]||=[...new Uint8Array(await bits(k,enc.encode('portale-chat'),250000))].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
 const secret=id=>keys()[id],who_=()=>space_;
 const readAt=id=>+mem('portale-letti-'+id)||0,unread=id=>(msgs[id]||[]).some(m=>m.w!=='casa'&&m.at>readAt(id));
+/* foto e video arrivati dall'amico e non ancora guardati in Media */
+const picsOf=id=>rows.filter(r=>r.da===id&&seen(r).includes(id)),newPics=id=>picsOf(id).filter(r=>r.added>readAt('foto-'+id)).length;
+function seenPics(){const id=who_(),l=picsOf(id),t=Math.max(0,...l.map(r=>r.added));if(step==='open'&&!document.hidden&&!$('open').classList.contains('talk')&&t>readAt('foto-'+id))mem('portale-letti-foto-'+id,t);$('mfoto').classList.toggle('new',step==='open'&&!!newPics(id))}
 /* avviso: nel gioco compare una stella col numero dei messaggi non letti, e un suono breve quando ne arriva uno */
 let waiting=-1,sound;
 function bell(){
-  const me='casa',n=Object.entries(msgs).reduce((s,[id,l])=>s+l.filter(m=>m.w!==me&&m.at>readAt(id)).length,0);
+  const me='casa',n=Object.entries(msgs).reduce((s,[id,l])=>s+l.filter(m=>m.w!==me&&m.at>readAt(id)).length+newPics(id),0);
   $('star').hidden=!n;$('star').lastElementChild.textContent=n||'';$('star').setAttribute('aria-label',n?n+(n===1?' nuovo':' nuovi'):'');
   if(waiting>=0&&n>waiting&&step!=='open'&&!document.hidden&&sound?.state==='running')[[880,0],[1320,.13]].forEach(([f,t])=>{
     const o=sound.createOscillator(),g=sound.createGain(),a=sound.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.16,a+.015);g.gain.exponentialRampToValueAtTime(.001,a+.4);o.connect(g).connect(sound.destination);o.start(a);o.stop(a+.45)});
@@ -493,7 +496,7 @@ async function sortOut(){
     }
     out[id].sort((a,b)=>a.at-b.at);
   }
-  if(t!==pass_)return;msgs=out;if(step==='ring')ring();else talk();bell();
+  if(t!==pass_)return;msgs=out;if(step==='ring')ring();else talk();seenPics();bell();
 }
 const lock_=async(o,key,tag)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{r:tag,iv:b64(iv),c:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(o))))}};
 function talk(){
@@ -520,7 +523,7 @@ function mode(m){
   shut();
   hide_();
   const o=$('open').classList;o.toggle('talk',m==='chat');for(const x of['foto','chat'])$('m'+x).setAttribute('aria-pressed',x===m);
-  $('log').dataset.of='';$('cerr').textContent='';talk();if(m==='foto')draw();
+  $('log').dataset.of='';$('cerr').textContent='';talk();if(m==='foto')draw();seenPics();
 }
 $('mchat').onclick=()=>mode('chat');
 $('mfoto').onclick=()=>mode('foto');
@@ -837,7 +840,7 @@ say('');start('g1');if(probe)check();else (async()=>{
     if(step==='ring')ring();draw();sortOut();connect();if($('view').open)meta();if($('kd').open)listPals();
   },no);
   db.collection('gone').onSnapshot(s=>gone=s.docs.map(d=>({...d.data(),id:d.id})));
-  db.collection('media').onSnapshot(s=>{loaded=true;if(!live){live=true;listen()}rows=s.docs.map(d=>({...d.data(),id:d.id}));if(step==='ring')ring();draw();if($('view').open)meta()},no);
+  db.collection('media').onSnapshot(s=>{loaded=true;if(!live){live=true;listen()}rows=s.docs.map(d=>({...d.data(),id:d.id}));if(step==='ring')ring();draw();seenPics();bell();if($('view').open)meta()},no);
 })();
 }
 </script>
