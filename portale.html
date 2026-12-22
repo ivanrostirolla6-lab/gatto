@@ -354,7 +354,7 @@ function tilt(){
   const w=k[0].offsetWidth,x=R.scrollLeft/w,n=Math.max(0,Math.min(k.length-1,Math.round(x)));
   for(let i=Math.max(0,n-3);i<Math.min(k.length,n+4);i++){const d=Math.max(-1.5,Math.min(1.5,i-x));k[i].style.transform=flat?'':`perspective(900px) rotateY(${-d*32}deg) scale(${1-Math.abs(d)*.14})`}
   const r=shown[n],im=k[n].querySelector('img');if(clear_&&clear_!==r.id&&Math.abs(x-n)<.05)hide_();if(clear_===r.id&&r.kind==='image'&&im&&!im.dataset.big){im.dataset.big=1;const g=new Image();g.onload=()=>im.src=g.src;g.src=blob(r.asset)}
-  $('cap3').textContent=`${n+1} di ${shown.length}, ${new Date(r.added).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}`;
+  $('cap3').textContent=`${n+1} di ${shown.length}, ${new Date(r.added).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}${stamp(r)}`;
 }
 let raf=0;$('rail3').addEventListener('scroll',()=>{raf||=requestAnimationFrame(()=>{raf=0;tilt()})});addEventListener('resize',tilt);
 $('rail3').addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();$('rail3').scrollBy({left:d*$('rail3').children[0].offsetWidth,behavior:'smooth'})}});
@@ -453,7 +453,7 @@ $('del').onclick=async()=>{
   if(!sure){sure=1;$('del').textContent='Elimina?';$('del').setAttribute('aria-label','Elimina per sempre');$('del').classList.add('sure');return}
   const r=now();halt();calm();
   try{
-    await db.doc('media/'+r.id).delete();for(const x of[r.asset,r.thumb])if(x)await assets.delete(x).catch(()=>{});
+    wipeOwn(r.id);await db.doc('media/'+r.id).delete();for(const x of[r.asset,r.thumb])if(x)await assets.delete(x).catch(()=>{});
     space();opened=opened.filter(o=>o.id!==r.id);if(!opened.length)return $('view').close();
     cur=Math.min(cur,opened.length-1);build();rail.scrollTo({left:cur*rail.clientWidth,behavior:'instant'});meta();
   }catch{$('vmsg').textContent='Non eliminato. Riprova.'}
@@ -492,7 +492,7 @@ async function sortOut(){
     for(const d of raw)if(d.r===tag){
       const c=d.id+d.iv;let m=opened_.get(c);
       if(!m)try{m=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(d.iv)},key,unb(d.c))));opened_.set(c,m)}catch{continue}
-      const g=has(STK,m.g)?m.g:'',f=typeof m.f==='string'&&/^[\w.-]{1,200}$/.test(m.f)?m.f:'';if(typeof m.t==='string'&&(m.t||g||f)&&Number.isFinite(m.at))out[id].push({t:m.t.slice(0,2000),g,f,at:m.at,w:m.w,id:d.id,ok:d.ok});
+      const g=has(STK,m.g)?m.g:'',f=typeof m.f==='string'&&/^[\w.-]{1,200}$/.test(m.f)?m.f:'';if(typeof m.t==='string'&&(m.t||g||f)&&Number.isFinite(m.at))out[id].push({t:m.t.slice(0,2000),g,f,at:m.at,w:m.w,id:d.id,ok:d.ok,post:d.post});
     }
     out[id].sort((a,b)=>a.at-b.at);
   }
@@ -510,10 +510,10 @@ function talk(){
     const d=new Date(m.at),k=d.toDateString();if(k!==last){last=k;out.push(el('b',{textContent:k===new Date().toDateString()?'Oggi':d.toLocaleDateString('it-IT',{day:'numeric',month:'long'})}))}
     const my=m.w===me,row=el('div',{className:'row'+(my?' my':'')}),b=el('div',{className:'b'+(m.g?' stk':m.f?' pic':''),textContent:m.t});
     if(m.g)b.innerHTML=art(m.g);else if(m.f){const im=el('img',{src:blob(m.f),alt:'GIF'});im.onload=()=>{if(g.dataset.stick)g.scrollTop=g.scrollHeight};b.append(im)}
-    b.append(el('small',{textContent:d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+(my&&!m.ok?', in attesa':'')}));row.append(b);out.push(row);
+    b.append(el('small',{textContent:d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+(my&&!m.ok?m.post?', spedito':', in partenza':'')}));row.append(b);out.push(row);
     { /* il mio messaggio sparisce per tutti e due, il suo solo da questo telefono */
       const x=el('button',{type:'button',className:'rm'+(armed===m.id?' sure':'')});x.setAttribute('aria-label',armed===m.id?'Conferma: elimina il messaggio':'Elimina messaggio');if(armed===m.id)x.textContent='Elimina?';else x.innerHTML=BIN;
-      x.onclick=async()=>{if(armed!==m.id){armed=m.id;return talk()}x.disabled=true;armed='';try{await db.doc('gone/'+m.id).set({to:id,send:my});await db.doc('chat/'+m.id).delete();flush()}catch{$('cerr').textContent='Non eliminato. Riprova.';talk()}};row.append(x);
+      x.onclick=async()=>{if(armed!==m.id){armed=m.id;return talk()}x.disabled=true;armed='';try{await db.doc('gone/'+m.id).set({to:id,send:my});if(my)wipeOwn(m.id);await db.doc('chat/'+m.id).delete();flush()}catch{$('cerr').textContent='Non eliminato. Riprova.';talk()}};row.append(x);
     }
   }
   g.replaceChildren(...out);const stick=low||g.dataset.of!==id||g.dataset.n!=l.length&&l.at(-1)?.w===me;g.dataset.stick=stick?1:'';if(stick)g.scrollTop=g.scrollHeight;g.dataset.of=id;g.dataset.n=l.length;
@@ -618,10 +618,10 @@ const links={},conns=[],outs={},ins={},pause=ms=>new Promise(r=>setTimeout(r,ms)
 const skip={};let moving=false;
 function left(p){return rows.filter(r=>seen(r).includes(p.id)&&!(r.mid&&(r.da||p.id)===p.id)&&!(r.sent||[]).includes(p.id))}
 async function share(){
-  if(moving||busy||Object.keys(outs).length)return;
+  mailOut();if(moving||busy||Object.keys(outs).length)return;
   for(const p of pals){
     if(!online(p.id))continue;
-    const r=left(p).filter(r=>r.auto).sort((a,b)=>a.added-b.added).find(r=>!(skip[p.id+r.id]>Date.now()));if(!r)continue;
+    const r=left(p).filter(r=>r.auto&&!small(r)).sort((a,b)=>a.added-b.added).find(r=>!(skip[p.id+r.id]>Date.now()));if(!r)continue;
     moving=true;try{const w=await offer(p,r);if(w!=='ok')skip[p.id+r.id]=w==='mai'?Infinity:Date.now()+60000}catch{skip[p.id+r.id]=Date.now()+60000}
     moving=false;return void setTimeout(share,300);
   }
@@ -635,15 +635,15 @@ async function connect(){
     const l=links[p.id]={key:k,hi:0,id:p.id},b=new Uint8Array(await bits(k,enc.encode('portale-stanza-gh'),400000,384));
     l.ck=await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
     l.topic='portale2/'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('');
-    conns.forEach(c=>c.connected&&c.subscribe(l.topic));hello(l);
+    conns.forEach(c=>c.connected&&sub(c,l));hello(l);
   }
   if(!Object.keys(links).length||conns.length)return;
   try{await loadLib()}catch{return void setTimeout(connect,8000)}
   if(conns.length)return;
   for(const u of BROKERS){
     const c=mqtt.connect(u,{reconnectPeriod:5000,connectTimeout:9000,keepalive:30,clean:true});conns.push(c);
-    c.on('connect',()=>{for(const l of Object.values(links))if(l.topic)c.subscribe(l.topic,()=>hello(l))});
-    c.on('message',(t,m)=>{const l=Object.values(links).find(l=>l.topic===t);if(l)hear(l,m,c)});c.on('error',()=>{});
+    c.on('connect',()=>{for(const l of Object.values(links))if(l.topic)sub(c,l)});c.on('close',()=>{c.ready={}});
+    c.on('message',(t,m)=>{const l=Object.values(links).find(l=>l.topic&&(l.topic===t||t.startsWith(l.topic+'/b/')));if(l)l.topic===t?hear(l,m,c):mail(l,t,m,c)});c.on('error',()=>{});
   }
 }
 async function beam(l,bytes,only){
@@ -729,9 +729,95 @@ async function arrive(l,r){
   }catch{delete ins[r.id];note('Non c’è spazio per salvare il file di '+r.from+'.')}
 }
 
+/* posta: foto, video piccoli e messaggi si lasciano cifrati sui server pubblici; l'altro telefono li ritira quando apre, anche se il primo è chiuso, poi li cancella */
+const BOX=9e5,small=r=>r.size<=BOX||r.kind==='image'&&r.type!=='image/gif',packed={},parts={};
+const DEV=(()=>{let d=mem('portale-tel');if(!/^[a-z0-9]{10}$/.test(d||'')){d=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>(x%36).toString(36)).join('');mem('portale-tel',d)}return d})();
+let had;try{had=new Set(JSON.parse(mem('portale-avute')||'[]'))}catch{had=new Set()}
+const keep=k=>{had.add(k);mem('portale-avute',JSON.stringify(had=new Set([...had].slice(-600)),(_,v)=>v instanceof Set?[...v]:v))};
+const stamp=r=>r.da||!r.auto?'':(r.sent||[]).length?', arrivata':r.post?', spedita':', in partenza…';
+function sub(c,l){
+  c.seen||=new Set();c.put||=new Set();c.ready||={};
+  c.subscribe([l.topic,l.topic+'/b/#'],{qos:1},()=>{hello(l);setTimeout(()=>{if(c.connected){c.ready[l.topic]=1;mailOut()}},1500)});
+}
+const wipe=t=>conns.forEach(c=>{if(c.connected)c.publish(t,'',{retain:true,qos:1});c.seen?.delete(t)});
+function wipeOwn(id){delete packed[id];const all=new Set();for(const c of conns){for(const t of c.seen||[])if(t.includes('/b/'+DEV+'/'+id+'/'))all.add(t)}all.forEach(wipe)}
+async function pack(l,id,head,data=new Uint8Array()){
+  const h=enc.encode(JSON.stringify(head)),b=new Uint8Array(4+h.length+data.length);new DataView(b.buffer).setUint32(0,h.length);b.set(h,4);b.set(data,4+h.length);
+  const n=Math.ceil(b.length/CH),out=[];
+  for(let i=0;i<n;i++){
+    const m=enc.encode(JSON.stringify({id,i,n})),d=b.subarray(i*CH,(i+1)*CH),x=new Uint8Array(1+m.length+d.length);x[0]=m.length;x.set(m,1);x.set(d,1+m.length);
+    const iv=crypto.getRandomValues(new Uint8Array(12)),e=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},l.ck,x)),y=new Uint8Array(12+e.length);y.set(iv);y.set(e,12);out.push(y);
+  }
+  return packed[id]=out;
+}
+async function photo(r){
+  let f=LOCAL.get(r.asset),type=r.type;if(!f)return null;
+  if(r.kind==='image'&&type!=='image/gif'&&f.size>25e4){
+    const u=URL.createObjectURL(f);
+    try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;let g=await jpeg(im,im.naturalWidth,im.naturalHeight,1600,.76);if(g.size>BOX)g=await jpeg(im,im.naturalWidth,im.naturalHeight,1280,.6);if(g.size<f.size){f=g;type='image/jpeg'}}finally{URL.revokeObjectURL(u)}
+  }
+  if(f.size>BOX*1.5||!OKTYPE.test(type))return null;
+  return[{k:'m',name:r.name.slice(0,120),type,kind:r.kind,taken:r.taken,size:f.size},new Uint8Array(await f.arrayBuffer())];
+}
+/* lascia un pacco su un server; vero quando il server ha confermato tutti i pezzi */
+async function drop(c,l,id,list){
+  const at=l.topic+'/b/'+DEV+'/'+id+'/';if(list.every((_,i)=>c.seen.has(at+i)))return true;
+  const w=[];for(let i=0;i<list.length;i++){if(!c.connected)return false;w.push(new Promise(y=>c.publish(at+i,list[i],{retain:true,qos:1},e=>y(!e))));if(i%4===3)await pause(40)}
+  return Promise.race([Promise.all(w).then(x=>x.every(Boolean)),pause(40000).then(()=>false)]);
+}
+let mailing=false,again=false;
+async function mailOut(){
+  if(mailing)return void(again=true);mailing=true;again=false;
+  try{for(const p of pals){
+    const l=links[p.id];if(!l?.ck||!l.topic)continue;
+    const jobs=[...(msgs[p.id]||[]).filter(m=>m.w==='casa'&&!m.ok).slice(0,20).map(m=>({id:m.id,doc:'chat/'+m.id,done:m.post,make:()=>[{k:'c',t:m.t,g:m.g}]})),
+      ...left(p).filter(r=>r.auto&&small(r)&&!r.bad).sort((a,b)=>a.added-b.added).slice(0,10).map(r=>({id:r.id,doc:'media/'+r.id,done:r.post,make:()=>photo(r)}))];
+    for(const j of jobs){
+      const to=conns.filter(c=>c.connected&&c.ready?.[l.topic]&&!c.put.has(l.topic+j.id));if(!to.length)continue;
+      let list=packed[j.id];if(!list){let x=null;try{x=await j.make()}catch{}if(!x){to.forEach(c=>c.put.add(l.topic+j.id));continue}list=await pack(l,j.id,...x)}
+      let told=j.done;
+      await Promise.race([Promise.all(to.map(async c=>{
+        c.put.add(l.topic+j.id);const ok=await drop(c,l,j.id,list);if(!ok)return void c.put.delete(l.topic+j.id);
+        if(!told){told=true;await db.doc(j.doc).update({post:true}).catch(()=>{})}
+      })),pause(12000)]);
+    }
+  }}catch{}
+  mailing=false;if(again)setTimeout(mailOut,200);
+}
+async function mail(l,t,m,c){
+  const[dev,id,i]=t.slice(l.topic.length+3).split('/');if(!m.length)return void c.seen?.delete(t);
+  c.seen?.add(t);if(dev===DEV||!IDOK.test(id||'')||rows.some(r=>r.id===id)||raw.some(d=>d.id===id))return;
+  if(had.has(l.id+id))return wipe(t);
+  let x,h;try{m=new Uint8Array(m);x=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},l.ck,m.slice(12)));h=JSON.parse(dec.decode(x.subarray(1,1+x[0])))}catch{return}
+  if(h.id!==id||String(h.i)!==i||!Number.isInteger(h.n)||h.n<1||h.n>130||!(h.i>=0&&h.i<h.n))return;
+  let p=parts[l.id+id];if(!p||p.n!==h.n)p=parts[l.id+id]={n:h.n,got:[],k:0};
+  if(p.busy||p.got[h.i])return;p.got[h.i]=x.slice(1+x[0]);if(++p.k<p.n)return;p.busy=true;
+  try{
+    const b=new Uint8Array(await new Blob(p.got).arrayBuffer()),n=new DataView(b.buffer).getUint32(0),o=JSON.parse(dec.decode(b.subarray(4,4+n)));
+    if(await opened2(l,id,o,b.slice(4+n))){
+      keep(l.id+id);for(let j=0;j<p.n;j++)wipe(l.topic+'/b/'+dev+'/'+id+'/'+j);
+      if(o.k!=='r'){const q='q'+id,z=await pack(l,q,{k:'r',of:id});await Promise.all(conns.filter(c=>c.connected&&c.seen).map(c=>drop(c,l,q,z)))}
+    }
+  }catch{}
+  delete parts[l.id+id];
+}
+async function opened2(l,id,o,data){
+  if(o.k==='c'){if(typeof o.t!=='string')return false;await got(l,{id,t:o.t,g:o.g});return true}
+  if(o.k==='r'){
+    if(!IDOK.test(o.of||''))return false;const r=rows.find(r=>r.id===o.of);wipeOwn(o.of);
+    if(r&&!(r.sent||[]).includes(l.id))await db.doc('media/'+r.id).update({sent:[...(r.sent||[]),l.id]});else if(raw.some(d=>d.id===o.of&&!d.ok))await db.doc('chat/'+o.of).update({ok:true});
+    return true;
+  }
+  if(o.k!=='m'||!OKTYPE.test(o.type)||!/^(image|video)$/.test(o.kind)||!o.type.startsWith(o.kind)||o.size!==data.length)return false;
+  if(rows.some(r=>r.mid===id))return true;
+  const r={id:l.id+id,mid:id,name:String(o.name||'foto').slice(0,120),type:o.type,kind:o.kind,taken:Number.isFinite(o.taken)&&Math.abs(o.taken)<8e15?o.taken:Date.now(),size:o.size,got:[data],from:pals.find(p=>p.id===l.id)?.name||'amico'};
+  await arrive(l,r);return !!r.saved;
+}
+
 /* messaggi: si rimandano finché l'altro telefono non conferma */
 const IDOK=/^[a-z0-9]{8,40}$/,taking=new Set();
 function flush(){
+  mailOut();
   for(const p of pals){
     const l=links[p.id];if(!l?.ck||!online(p.id))continue;
     for(const m of(msgs[p.id]||[]).filter(m=>m.w==='casa'&&!m.ok).slice(0,15))tell(l,{k:'c',id:m.id,t:m.t,g:m.g});
@@ -806,7 +892,7 @@ $('kf').onsubmit=async e=>{
   try{
     {
       const id=was?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      if(!rename){const n=await derive(k),tg=await tagOf(k);for(const m of was?msgs[id]||[]:[])await db.doc('chat/'+m.id).set({...await lock_({t:m.t,g:m.g,at:m.at,w:m.w},n,tg),ok:!!m.ok});ready[id]=n;mine[id]=k;mem(LK,JSON.stringify(keys()))}
+      if(!rename){const n=await derive(k),tg=await tagOf(k);for(const m of was?msgs[id]||[]:[])await db.doc('chat/'+m.id).set({...await lock_({t:m.t,g:m.g,at:m.at,w:m.w},n,tg),ok:!!m.ok,post:!!m.ok});ready[id]=n;mine[id]=k;mem(LK,JSON.stringify(keys()))}
       if(k===gift)gift='';const doc={name,added:was?.added||Date.now(),visto:rename&&was.visto||0};await db.doc('friends/'+id).set(doc);
       if(!pals.some(p=>p.id===id))pals.push({...doc,id});
       $('kd').close();const neu=!was&&!$('view').open;if(neu)space_=id;draw();sortOut();connect();if(neu)mode('chat');if($('view').open)meta();
