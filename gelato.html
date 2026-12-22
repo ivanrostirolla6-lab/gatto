@@ -76,6 +76,7 @@ h2{font-size:21px;line-height:1.2;margin:18px auto 8px;padding:0 16px;max-width:
 </div>
 <p id="msg" role="status"></p>
 <div id="sum"><b id="count"></b><span id="free"></span></div>
+<div id="sendp" hidden style="margin:4px 16px 8px;text-align:center"><button id="go" type="button" style="background:#ff7aa2;border-radius:20px;min-height:64px;width:100%;max-width:420px;font-weight:700;font-size:21px"></button><p style="margin:6px 0 0">Poi scegli WhatsApp e il tuo amico.</p></div>
 <p id="linkp" hidden style="text-align:center;margin:12px 16px 0"><button class="btn" id="link" type="button"></button></p>
 <div id="insp" hidden style="margin:12px 16px 0;text-align:center"><button class="btn" id="ins" type="button"></button><p id="inst" style="margin:6px auto 0;max-width:44ch"></p><button class="btn" id="invp" type="button" style="margin-top:8px"></button></div>
 <nav id="tabs" aria-label="Filtri e cartelle"></nav>
@@ -110,7 +111,7 @@ dialog input{width:100%;height:48px;border-radius:12px;border:0;background:#6b2c
 </dialog>
 <dialog id="kd" aria-labelledby="kt"><form id="kf"><h2 id="kt">Amici</h2><p id="kp"></p><div id="pals"></div>
 <span id="nb"><label for="pname">Nome dell’amico</label><input id="pname" maxlength="20" autocomplete="off" placeholder="Es. Marco"></span>
-<label for="fkey">Chiave uguale per tutti e due</label><input id="fkey" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Almeno 8 caratteri"><button type="button" id="mk" style="margin-top:8px">Crea una chiave</button>
+<label for="fkey">Chiave uguale per tutti e due (facoltativa)</label><input id="fkey" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Almeno 8 caratteri"><button type="button" id="mk" style="margin-top:8px">Crea una chiave</button>
 <p id="kerr" role="alert"></p><div class="row"><button type="button" id="kno">Chiudi</button><button type="submit" id="kok">Aggiungi</button></div></form></dialog>
 <script>
 /* memoria: tutto resta in questo browser (IndexedDB), niente viene inviato */
@@ -183,7 +184,7 @@ function enter(){
 let gift=/^#chiave-[a-z0-9]{8,60}$/.test(location.hash)?location.hash.slice(8):'';
 if(gift)history.replaceState(null,'',location.pathname);
 function shelf(){
-  if(gift&&pals.some(p=>p.key&&norm(p.key)===gift))gift='';
+  fresh_=[];  if(gift&&pals.some(p=>p.key&&norm(p.key)===gift))gift='';
   go_('shelf');tab='all';$('ttl').textContent='Quale gelato?';say(gift?'Hai un invito: tocca Nuovo amico':pals.length?'':'Tocca + per aggiungere il primo amico');paint();
 }
 function paint(){
@@ -232,6 +233,7 @@ function draw(){
   if(tab.startsWith('f:')&&!f.includes(tab.slice(2)))tab='all';
   $('count').textContent=loaded?`${rs.length-v} foto, ${v} video`:'Apro…';
   for(const i of['snap','shoot','pickf'])$(i).hidden=!p;
+  $('sendp').hidden=!fresh_.length||!p;if(p)$('go').textContent=(fresh_.length>1?`Manda ${fresh_.length} file a `:'Manda a ')+p.name;
   $('linkp').hidden=!p||!!p.key;if(p)$('link').textContent='Collega '+p.name;
   $('insp').hidden=!p?.key;if(p?.key)together(p);
   $('tabs').hidden=!rs.length;
@@ -282,7 +284,7 @@ async function add(list){
   if(busy)return say('Aspetta che finisca il caricamento in corso.');
   if(!db||!assets)return say('La memoria non è disponibile qui.');
   const p=pal();
-  busy=true;document.body.classList.add('busy');
+  busy=true;fresh_=[];document.body.classList.add('busy');
   let ok=0;const bad=[],folder=tab.startsWith('f:')?tab.slice(2):'';
   for(let[i,f]of files.entries()){
     const head=files.length>1?`${i+1} di ${files.length}: `:'',ids=[];say(head+'salvo '+short(f.name));
@@ -293,11 +295,11 @@ async function add(list){
       let t=null;if(q.thumb)try{t=(await assets.upload(q.thumb)).id;ids.push(t)}catch{}
       const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
       const row={asset:a.id,thumb:t,kind:video?'video':'image',name:f.name,type:q.main.type,size:q.main.size,taken:f.lastModified||Date.now(),added:Date.now(),fav:false,folder,pals:p?[p.id]:[],auto:!!p?.key};
-      await db.doc('media/'+id).set(row);ids.length=0;
+      await db.doc('media/'+id).set(row);ids.length=0;fresh_.push({...row,id});
       ok++;
     }catch(e){bad.push(`${short(f.name)}, ${e.message||'errore'}`);for(const x of ids)assets.delete(x).catch(()=>{})}
   }
-  busy=false;document.body.classList.remove('busy');space();setTimeout(share,600);
+  busy=false;document.body.classList.remove('busy');space();draw();setTimeout(share,600);
   say((ok?(ok===1?'Salvato 1 file. ':`Salvati ${ok} file. `):'')+(bad.length?'Problemi: '+bad.join('; '):''));
 }
 for(const[b,i]of[['snap','fshot'],['shoot','fclip'],['pickf','file']]){$(b).onclick=()=>{if(busy)return;camera=true;$(i).click()};$(i).onchange=e=>{camera=false;add(e.target.files);e.target.value=''};$(i).addEventListener('cancel',()=>camera=false)}
@@ -330,9 +332,8 @@ const save=async(r,p)=>{try{await db.doc('media/'+r.id).update(p)}catch{$('vmsg'
 $('fav').onclick=()=>{const r=now();save(r,{fav:!r.fav})};
 let target;$('folder').onfocus=()=>target=now();$('folder').onchange=e=>save(target||now(),{folder:e.target.value.trim()});$('folder').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('down').onclick=async()=>{
-  const r=now();$('vmsg').textContent='Preparo il file…';
-  try{const q=await fetch(blob(r.asset));if(!q.ok)throw 0;let n=r.name;if(r.type==='image/jpeg'&&!/\.jpe?g$/i.test(n))n=n.replace(/\.\w+$/,'')+'.jpg';await dl.save({filename:n,data:await q.blob()});$('vmsg').textContent=''}
-  catch{$('vmsg').textContent='File non scaricato.'}
+  const r=now(),t=x=>$('vmsg').textContent=x;if(SEND)return void send([r],t);
+  try{await dl.save({filename:r.name,data:LOCAL.get(r.asset)})}catch{t('File non scaricato.')}
 };
 $('del').onclick=async()=>{
   if(!sure){sure=1;$('del').textContent='Elimina per sempre';$('del').classList.add('sure');return}
@@ -421,7 +422,7 @@ async function offer(p,r){
   let f=LOCAL.get(r.asset);if(!f)return note('File non trovato.');
   let type=r.type;
   if(r.kind==='image'&&f.size>2.5e6&&type!=='image/gif'){const u=URL.createObjectURL(f);try{const im=new Image(),w=wait(im,'load',15000);im.src=u;await w;f=await jpeg(im,im.naturalWidth,im.naturalHeight,2560,.88);type='image/jpeg'}catch{}finally{URL.revokeObjectURL(u)}}
-  if(f.size>TOP){note(short(r.name)+' pesa più di 20 MB. Aprilo e usa '+(SEND?'Condividi.':'Scarica.'));return'mai'}
+  if(f.size>TOP){note(short(r.name)+' pesa più di 20 MB. Aprilo e usa '+(SEND?'Manda.':'Scarica.'));return'mai'}
   if(!OKTYPE.test(type)){note('Questo formato non si può mandare da qui.');return'mai'}
   if(Object.values(outs).some(o=>o.busy))return note('Aspetta che finisca l’altro invio.');
   const mid=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''),data=new Uint8Array(await f.arrayBuffer()),o=outs[mid]={mid,l,row:r.id,name:p.name,data,total:Math.ceil(data.length/CH)};
@@ -483,6 +484,16 @@ async function check(){
   });
 }
 
+/* invio con il pannello del telefono (WhatsApp, Messaggi…) */
+let fresh_=[];
+const asFile=r=>{const b=LOCAL.get(r.asset),x={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'}[r.type],n=r.name.replace(/\.\w+$/,'')||'gelato';return new File([b],x?n+'.'+x:r.name,{type:r.type})};
+async function send(list,note){
+  let files;try{files=list.map(asFile)}catch{note('File non trovato.');return false}
+  if(!navigator.canShare?.({files})){note('Questo browser non può mandare file. Apri Gelato in Safari o Chrome sul telefono.');return false}
+  try{await navigator.share({files});return true}catch(e){if(e.name!=='AbortError')note('Non si è aperto. Tocca di nuovo Manda.');return false}
+}
+$('go').onclick=async()=>{if(await send(fresh_,say)){fresh_=[];say('Fatto.');draw()}};
+
 /* contatti */
 function fresh(p){edit=p||null;$('kerr').textContent='';$('pname').value=p?p.name:'';$('fkey').value=p?p.key||'':gift;$('kok').textContent=p?'Salva':'Aggiungi'}
 function askKey(p){
@@ -530,7 +541,7 @@ $('kf').onsubmit=async e=>{
   keying=false;
 };
 function sendTo(r){
-  $('send').replaceChildren(...pals.filter(p=>p.key&&left(p).some(x=>x.id===r.id&&!due(p,x))).map(p=>{const b=el('button',{type:'button',className:'sure',textContent:'Manda a '+p.name});b.onclick=async()=>{b.disabled=true;try{await db.doc('media/'+r.id).update({auto:true});$('vmsg').textContent=online(p.id)?'Mando a '+p.name+'…':'Arriva appena '+p.name+' apre Gelato.';share()}catch{$('vmsg').textContent='Non riuscito. Riprova.';b.disabled=false}};return b}));
+  $('send').replaceChildren(...pals.filter(p=>p.key&&left(p).some(x=>x.id===r.id&&!due(p,x))).map(p=>{const b=el('button',{type:'button',textContent:'Manda con la chiave a '+p.name});b.onclick=async()=>{b.disabled=true;try{await db.doc('media/'+r.id).update({auto:true});$('vmsg').textContent=online(p.id)?'Mando a '+p.name+'…':'Arriva appena '+p.name+' apre Gelato.';share()}catch{$('vmsg').textContent='Non riuscito. Riprova.';b.disabled=false}};return b}));
 }
 function who(r){
   sendTo(r);
@@ -547,7 +558,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',(step==='open'?show
 
 if(location.hash==='#prova')check();else (async()=>{
   const use=n=>LOCAL.use(n).catch(()=>null);
-  use('downloads').then(x=>{dl=x;$('down').hidden=!x;if(SEND)$('down').textContent='Condividi'});
+  use('downloads').then(x=>{dl=x;$('down').hidden=!x;if(SEND){$('down').textContent='Manda';$('down').className='sure'}});
   let d;[d,assets]=await Promise.all([use('db'),use('assets')]);db=d;
   if(!db)return enter();
   space();
