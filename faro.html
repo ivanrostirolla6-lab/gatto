@@ -129,6 +129,7 @@ button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 20p
 .wait svg{width:56px;height:56px;display:block;margin:0 auto 8px}
 .self{position:absolute;right:10px;bottom:10px;width:28%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:2px solid #fff;background:#000}
 .self video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.self.big{inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0}
 .live{position:absolute;left:10px;top:10px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px}
 .ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
 .ctl button{background:#ffffffe6;color:#22102c;padding:0 16px}
@@ -198,6 +199,7 @@ function status(){
  if(on)seen=true;
  $('fstat').textContent=on?'Online':(seen?'Non è più qui':'Il faro sta cercando');
  if(Date.now()-lastFrame>4000){$('far').classList.add('hide');$('wait').classList.remove('hide');$('live').classList.add('hide')}
+ $('selfbox').classList.toggle('big',$('far').classList.contains('hide'));
 }
 
 // Contatti salvati su questo telefono, chiave chiusa dal PIN
@@ -275,11 +277,11 @@ async function enter(k,n,fr){
    else if(o.k==='bye'){lastHi=0;add('sys',friend+' è uscito');status()}
    else if(o.k==='t'){lastHi=Date.now();add('m',o.t,friend);status()}}),
   room.on('frame',async p=>{const o=await open(p);if(!o||o.id===ownId)return;lastFrame=Date.now();lastHi=Date.now();
-   $('far').src=o.f;$('far').classList.remove('hide');$('wait').classList.add('hide');$('live').classList.remove('hide')}),
+   $('selfbox').classList.remove('big');$('far').src=o.f;$('far').classList.remove('hide');$('wait').classList.add('hide');$('live').classList.remove('hide')}),
   room.on('media',chunk)];
  $('lock').classList.add('hide');$('room').classList.remove('hide');
  add('sys','Sei nel faro. Tutto è cifrato con la vostra chiave e sparisce quando esci.');
- hi();beat=setInterval(()=>{hi();status()},4000);status();$('txt').focus();
+ hi();beat=setInterval(()=>{hi();status()},4000);status();wantCam=true;startCam();
 }
 async function hi(){if(room)try{room.emit('msg',await seal({k:'hi',n:me,id:ownId}))}catch(x){}}
 
@@ -342,11 +344,17 @@ async function finish(mid){const r=inc[mid];r.done=true;clearTimeout(r.t);
  r.got=null;try{room&&room.emit('msg',await seal({k:'ok',mid,id:ownId}))}catch(x){}}
 
 const cv=document.createElement('canvas');cv.width=240;cv.height=180;
-async function cam(){
- if(stream){stopCam();return}
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false})}
- catch(x){add('sys','La fotocamera qui non è disponibile. Apri il link del faro in Safari o Chrome e consenti la fotocamera.');return}
- $('me').srcObject=stream;$('selfbox').classList.remove('hide');$('cam').textContent='Spegni video';$('cam').classList.add('off');
+// Il tuo video parte da solo quando entri e riparte se il telefono lo interrompe
+let picking=0,wantCam=false,starting=false,awayAt=0;
+function cam(){if(stream||starting){wantCam=false;stopCam()}else{wantCam=true;startCam()}}
+async function startCam(){
+ if(stream||starting||!room)return;starting=true;let s=null;
+ try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false})}
+ catch(x){if(!document.hidden){wantCam=false;add('sys','Non riesco ad accendere la fotocamera. Consenti la fotocamera e tocca Accendi video.')}}
+ starting=false;if(!s)return;
+ if(!room||!wantCam||document.hidden){s.getTracks().forEach(t=>t.stop());return}
+ stream=s;s.getTracks().forEach(t=>t.onended=()=>{if(stream===s){stopCam();if(wantCam&&!document.hidden)setTimeout(startCam,800)}});
+ $('me').srcObject=stream;$('me').play().catch(()=>{});$('selfbox').classList.remove('hide');$('cam').textContent='Spegni video';$('cam').classList.add('off');
  const g=cv.getContext('2d');
  timer=setInterval(async()=>{const v=$('me');if(!v.videoWidth||!room)return;
   const s=Math.max(240/v.videoWidth,180/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;
@@ -367,9 +375,15 @@ async function leave(){
 
 $('bar').addEventListener('submit',send);
 $('cam').addEventListener('click',cam);
-$('file').addEventListener('change',pick);
+$('file').addEventListener('change',e=>{picking=0;pick(e)});$('file').addEventListener('click',()=>{picking=Date.now()});
 $('out').addEventListener('click',leave);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&room)leave()});
+// Se cambi app per poco resti dentro; dopo 2 minuti si torna ai contatti
+document.addEventListener('visibilitychange',()=>{
+ if(!room)return;
+ if(document.hidden){awayAt=Date.now();stopCam();return}
+ if(awayAt&&Date.now()-awayAt>120000&&Date.now()-picking>600000){leave();return}
+ hi();status();if(wantCam)startCam();
+});
 addEventListener('pagehide',()=>{if(room)leave()});
 }
 </script>
