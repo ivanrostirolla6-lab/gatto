@@ -56,11 +56,13 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <section class="ph"><h2>Il mio Phantom, sola lettura</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
 <form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
 <p id="sol"></p><p id="pm" role="status"></p></section>
-<p class="mut note">Il gufo guarda quattordici criptovalute. DOGE, SHIB, PEPE, BONK e WIF sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
+<p class="mut note">Il gufo guarda trenta criptovalute. DOGE, SHIB, PEPE, BONK, WIF e FLOKI sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
 </main>
 <script>{
-const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT','SHIB','PEPE','BONK','WIF'],
-C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3c','#d65a9a','#b39a1e','#e2572b','#4c9f38','#f2a516','#b98a5e'],
+const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT','SHIB','PEPE','BONK','WIF',
+'BNB','TRX','BCH','XLM','HBAR','UNI','AAVE','NEAR','ATOM','ETC','FIL','ARB','OP','SUI','APT','FLOKI'],
+C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3c','#d65a9a','#b39a1e','#e2572b','#4c9f38','#f2a516','#b98a5e',
+'#d9a400','#d6404a','#5aa845','#4a7fa5','#6d7a86','#e0559b','#8d63b8','#2ea58a','#5c62b5','#4b9a6a','#2c8fe0','#3f86c6','#e04545','#4da2d9','#5b8f8f','#c98a2b'],
 f=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),
 calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='gufo-borsa-vero-1',MAX=100;
 let S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
@@ -68,20 +70,24 @@ const fresh=()=>{const v=+$('cap').value;return{start:v,bal:v,n:0,w:0,l:0,eq:[v]
 const get=async u=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}};
 // Due fonti pubbliche, senza chiavi né conto: se la prima non risponde si passa alla seconda
 const B='https://data-api.binance.vision/api/v3/',K='https://api.exchange.coinbase.com/products/';
+const slow=async fn=>{const out=[];for(let i=0;i<N.length;i+=6){out.push(...await Promise.all(N.slice(i,i+6).map(n=>fn(n).catch(()=>null))));await new Promise(k=>setTimeout(k,700))}return out};
 const SRC=[{n:'Binance',ms:5000,
- now:async()=>{const d=await get(B+'ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(N.map(n=>n+'USDT'))));return N.map(n=>{const o=d.find(x=>x.symbol==n+'USDT');return{p:+o.lastPrice,o:+o.openPrice}})},
+ now:async()=>{const d=await get(B+'ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(N.map(n=>n+'USDT'))));return N.map(n=>{const o=d.find(x=>x.symbol==n+'USDT');return o?{p:+o.lastPrice,o:+o.openPrice}:null})},
  hist:n=>get(B+`klines?symbol=${n}USDT&interval=1m&limit=40`).then(d=>d.map(x=>+x[4]))},
-{n:'Coinbase',ms:20000,
- now:()=>Promise.all(N.map(n=>get(K+n+'-USD/stats').then(o=>({p:+o.last,o:+o.open})))),
+{n:'Coinbase',ms:30000,
+ // Coinbase accetta poche richieste al secondo: si va a gruppetti
+ now:()=>slow(n=>get(K+n+'-USD/stats').then(o=>({p:+o.last,o:+o.open}))),
  hist:n=>get(K+n+'-USD/candles?granularity=60').then(d=>d.slice(0,40).reverse().map(x=>+x[4]))}];
 const good=a=>a.length>0&&a.every(x=>x>0&&isFinite(x));
 async function poll(){
  if(busy)return;busy=true;const s=SRC[src];
  try{
-  const q=await s.now();if(!good(q.flatMap(x=>[x.p,x.o])))throw Error('dati');
-  if(!T||Date.now()-lastOk>150000){const hs=await Promise.all(N.map(s.hist));if(!hs.every(good))throw Error('dati');T=N.map((n,i)=>({n,p:q[i].p,o:q[i].o,h:hs[i]}));T.m=Math.floor(Date.now()/6e4)}
+  const q=(await s.now()).map(x=>x&&good([x.p,x.o])?x:null);
+  if(!q[0]||q.filter(Boolean).length<8)throw Error('dati');
+  if(!T||Date.now()-lastOk>150000){const hf=n=>s.hist(n).then(h=>good(h)?h:[]).catch(()=>[]),hs=src?await slow(hf):await Promise.all(N.map(hf));
+   if(!hs[0]?.length)throw Error('dati');T=N.map((n,i)=>({n,p:0,o:0,h:hs[i]||[]}));T.m=Math.floor(Date.now()/6e4)}
   const m=Math.floor(Date.now()/6e4);
-  T.forEach((t,i)=>{t.p=q[i].p;t.o=q[i].o;if(m>T.m){t.h.push(t.p);if(t.h.length>40)t.h.shift()}else t.h[t.h.length-1]=t.p});T.m=m;
+  T.forEach((t,i)=>{const x=q[i];t.ok=!!x&&t.h.length>=20;if(!x)return;t.p=x.p;t.o=x.o;if(!t.h.length)return;if(m>T.m){t.h.push(t.p);if(t.h.length>40)t.h.shift()}else t.h[t.h.length-1]=t.p});T.m=m;
   if(!S.btc0){S.btc0=T[0].p;save()}
   lastOk=Date.now();bad=false;if(run)tick();
  }catch(e){bad=true;src=1-src;T=null}
@@ -91,21 +97,22 @@ const ret=()=>T[pos.i].p/pos.p-1;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,pos}))}catch(e){}}
 function tick(){
  if(S.bal<S.start/10){run=false;return}
+ if(pos&&!T[pos.i].ok)return;
  if(pos){pos.t=(Date.now()-pos.at)/6e4;step=pos.t<.3?'Ordine':'In corso';const r=ret();
   if(r>.012||r<-.011||pos.t>180){const pl=Math.max(-S.bal,S.bal*pos.lev*(r-.002));S.bal+=pl;S.n++;pl>=0?S.w++:S.l++;
    S.tr.push({k:S.n,i:pos.i,pl,pc:r*100,lev:pos.lev,h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),b:performance.now()});
    if(S.tr.length>MAX)S.tr.shift();S.eq.push(S.bal);if(S.eq.length>400)S.eq.shift();pos=null;step='Osserva';save()}
- }else{const q=T.map(z);cand=q.indexOf(Math.min(...q));step=q[cand]<-1.5?'Segnale':'Osserva';
+ }else{const q=T.map(t=>t.ok?z(t):Infinity);cand=q.indexOf(Math.min(...q));step=q[cand]<-1.5?'Segnale':'Osserva';
   if(q[cand]<-2){pos={i:cand,p:T[cand].p,t:0,at:Date.now(),lev:+$('lev').value};step='Ordine';save()}}
 }
 function ui(){
- const live=pos&&T?S.bal*pos.lev*(ret()-.002):0,tot=Math.max(0,S.bal+live);
+ const live=pos&&T&&T[pos.i].p?S.bal*pos.lev*(ret()-.002):0,tot=Math.max(0,S.bal+live);
  $('bal').textContent=f(tot)+' €';
  $('stat').innerHTML=`<span class="${tot>=S.start?'up':'dn'}">${sg((tot/S.start-1)*100)}%</span>, ${S.w} vinte, ${S.l} perse`;
  $('net').textContent=T?`Prezzi ${SRC[src].n}, aggiornati alle ${new Date(lastOk).toLocaleTimeString('it-IT')}`:bad?'Prezzi non raggiungibili, riprovo da solo…':'Cerco i prezzi…';
  $('btc').textContent=T&&S.btc0?`Con ${S.start} € messi solo in Bitcoin, nello stesso periodo avresti ${f(S.start*T[0].p/S.btc0)} €.`:'';
- if(T)$('map').innerHTML=T.map((t,i)=>{const d=(t.p/t.o-1)*100,a=Math.min(1,Math.abs(d)/6);
-  return`<div class="${i<3?'w ':i==3?'w ':''}${i==0?'b ':''}${pos&&pos.i==i?'on':''}" style="background:hsl(${d>=0?146:350} ${35+a*25}% ${22+a*10}%)"><b>${t.n}</b>${sg(d)}%${i<1?`<br>${t.p.toLocaleString('it-IT',{maximumFractionDigits:0})} $`:''}</div>`}).join('');
+ if(T)$('map').innerHTML=T.map((t,i)=>{const d=t.p?(t.p/t.o-1)*100:0,a=Math.min(1,Math.abs(d)/6);
+  return`<div class="${i<3?'w ':i==3?'w ':''}${i==0?'b ':''}${pos&&pos.i==i?'on':''}" style="background:hsl(${d>=0?146:350} ${35+a*25}% ${22+a*10}%)"><b>${t.n}</b>${t.p?sg(d)+'%':'manca'}${i<1?`<br>${t.p.toLocaleString('it-IT',{maximumFractionDigits:0})} $`:''}</div>`}).join('');
  const nm=N[pos?pos.i:cand];
  $('pipe').innerHTML=['Osserva','Segnale','Ordine','In corso'].map(s=>`<div class="${s==step?'a':''}">${s}<b>${T&&s==step?(s=='In corso'?sg(live)+' €':nm):''}</b></div>`).join('');
  $('log').innerHTML=S.tr.slice(-7).reverse().map(t=>`<li><span class="mut">${t.h}</span><span>${N[t.i]} ${sg(t.pc)}%</span><b class="${t.pl>=0?'up':'dn'}">${sg(t.pl)} €</b></li>`).join('')||'<li style="display:block">Ancora nessuna operazione.</li>';
@@ -166,7 +173,7 @@ S.tr.forEach(t=>t.b=0);
 // Phantom: solo indirizzo pubblico e saldo. Nessuna connessione al portafoglio, nessuna firma, nessuna chiave.
 const PK='gufo-borsa-indirizzo',RPC=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];let adr='',sol=null,ask=0;
 const say=(t,c='')=>{$('pm').textContent=t;$('pm').className=c};
-const showSol=()=>{$('sol').textContent=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL'+(T?`, circa ${f(sol*T[2].p)} $`:'')};
+const showSol=()=>{$('sol').textContent=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL'+(T&&T[2].p?`, circa ${f(sol*T[2].p)} $`:'')};
 async function rpc(u,a){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getBalance',params:[a]})}),d=await x.json();if(!Number.isFinite(d.result?.value))throw Error('dati');return d.result.value/1e9}finally{clearTimeout(k)}}
 async function wallet(){if(!adr)return;const a=adr,n=++ask;say('Leggo il saldo…');
  for(const u of RPC){try{const v=await rpc(u,a);if(n!==ask)return;sol=v;showSol();say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Conta solo i SOL, non gli altri token né i collezionabili.','mut');return}catch(e){if(n!==ask)return}}
