@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <section><h2>Ultime operazioni</h2><ol id="log"></ol></section>
 <style>.bt{grid-column:1/-1}.bt button{background:var(--ink);color:var(--card);margin:10px 0;width:100%}#bs{display:block;width:100%;height:130px}#bs:empty{display:none}#br{list-style:none;margin:8px 0 0;padding:0}#br li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--soft)}#bv{margin-top:8px;font-weight:650}</style>
 <section class="bt"><h2>Prova sul passato</h2><p class="mut">Rifà le operazioni del gufo sui prezzi veri degli ultimi 7 giorni, minuto per minuto, con il rischio e la cifra scelti sopra. Usa 10 crypto per non consumare troppi dati: scarica alcuni megabyte, meglio con il Wi-Fi. Non tocca la partita in corso.</p>
-<button id="bb">Prova gli ultimi 7 giorni</button><p id="bm" class="mut" role="status"></p><svg id="bs" role="img" aria-label="Saldo nella prova sul passato"></svg><ul id="br"></ul><p id="bv"></p></section>
+<button id="bb">Prova gli ultimi 7 giorni</button><button id="fast" hidden>Guarda la città crescere veloce</button><p id="bm" class="mut" role="status"></p><svg id="bs" role="img" aria-label="Saldo nella prova sul passato"></svg><ul id="br"></ul><p id="bv"></p></section>
 
 <p class="mut note">Il gufo guarda trenta criptovalute. DOGE, SHIB, PEPE, BONK, WIF e FLOKI sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
 </main>
@@ -69,13 +69,13 @@ C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3
 '#d9a400','#d6404a','#5aa845','#4a7fa5','#6d7a86','#e0559b','#8d63b8','#2ea58a','#5c62b5','#4b9a6a','#2c8fe0','#3f86c6','#e04545','#4da2d9','#5b8f8f','#c98a2b'],
 f=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),
 calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='gufo-borsa-vero-1',MAX=100;
-let S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
+let V=null,S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
 const fresh=()=>{const v=+$('cap').value;return{start:v,bal:v,n:0,w:0,l:0,eq:[v],tr:[],btc0:null,pos:null}};
 const get=async u=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}};
 // Due fonti pubbliche, senza chiavi né conto: se la prima non risponde si passa alla seconda
 const B='https://data-api.binance.vision/api/v3/',K='https://api.exchange.coinbase.com/products/';
 const slow=async fn=>{const out=[];for(let i=0;i<N.length;i+=6){out.push(...await Promise.all(N.slice(i,i+6).map(n=>fn(n).catch(()=>null))));await new Promise(k=>setTimeout(k,700))}return out};
-const SRC=[{n:'Binance',ms:5000,
+const SRC=[{n:'Binance',ms:2000,
  now:async()=>{const d=await get(B+'ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(N.map(n=>n+'USDT'))));return N.map(n=>{const o=d.find(x=>x.symbol==n+'USDT');return o?{p:+o.lastPrice,o:+o.openPrice}:null})},
  hist:n=>get(B+`klines?symbol=${n}USDT&interval=1m&limit=40`).then(d=>d.map(x=>+x[4]))},
 {n:'Coinbase',ms:30000,
@@ -122,7 +122,7 @@ function ui(){
  $('pipe').innerHTML=['Osserva','Segnale','Ordine','In corso'].map(s=>`<div class="${s==step?'a':''}">${s}<b>${T&&s==step?(s=='In corso'?sg(live)+' €':nm):''}</b></div>`).join('');
  $('log').innerHTML=S.tr.slice(-7).reverse().map(t=>`<li><span class="mut">${t.h}</span><span>${N[t.i]} ${sg(t.pc)}%</span><b class="${t.pl>=0?'up':'dn'}">${sg(t.pl)} €</b></li>`).join('')||'<li style="display:block">Ancora nessuna operazione.</li>';
  const s=S.tr.find(t=>t.k===sel);
- $('info').textContent=S.bal<S.start/10?'Il gufo è al verde. Premi Ricomincia per ripartire.':s?`Palazzo ${s.k}: ${N[s.i]}, ${sg(s.pl)} €, leva ${s.lev}`:`${S.n} ${S.n==1?'palazzo costruito':'palazzi costruiti'}. ${S.n?'Toccane uno per vedere l’operazione.':'Il primo arriva quando il gufo vende: può volerci un po’.'}`;
+ $('info').textContent=V?`Ultimi 7 giorni, veloce: operazione ${V.n} di ${V.tot}, saldo finto ${f(V.bal)} €`:S.bal<S.start/10?'Il gufo è al verde. Premi Ricomincia per ripartire.':s?`Palazzo ${s.k}: ${N[s.i]}, ${sg(s.pl)} €, leva ${s.lev}`:`${S.n} ${S.n==1?'palazzo costruito':'palazzi costruiti'}. ${S.n?'Toccane uno per vedere l’operazione.':'Il primo arriva quando il gufo vende: può volerci un po’.'}`;
  $('eqh').textContent=`Saldo, partendo da ${S.start} €`;$('rst').textContent=`Ricomincia da ${$('cap').value} €`;
  $('go').textContent=run?'Pausa':'Avvia';
  const e=[...S.eq,tot],W=$('eq').clientWidth||300,H=130,lo=Math.min(S.start,...e),hi=Math.max(S.start*1.01,...e),y=v=>H-8-(v-lo)/(hi-lo)*(H-16),x=i=>i/Math.max(1,e.length-1)*W;
@@ -148,25 +148,25 @@ function owl(x,y,s,now){c.save();c.translate(x,y);c.scale(s,s);
  const bl=!calm&&now%3800<130?.1:1;for(const e of[-11,11]){el(e,-6,11,11,'#fff');el(e+(pos?1:0),-4,5.5,5.5*bl,'#1a1a1a');if(bl==1)el(e+2,-7,1.8,1.8,'#fff')}
  poly([[-4,2],[4,2],[0,10]],'#f0932b');
  c.fillStyle='#ffd23e';c.beginPath();c.arc(0,-19,19,Math.PI,0);c.fill();c.fillRect(-24,-20,48,5);c.fillStyle='#e0ad12';c.fillRect(-3,-38,6,18);c.restore()}
-function draw(now){
+function draw(now){const D=V||S,P=V?null:pos;
  const st=getComputedStyle(cv),ink=st.color;c.clearRect(0,0,W,H);c.lineWidth=1;hit=[];
- const cells=Math.min(MAX,S.tr.length+(pos?1:0)),R=cells<16?5:cells<49?7.5:10,u=Math.min(W/(R*1.75),H/(R*1.35)),cx=W/2,cy=H*.57,
+ const cells=Math.min(MAX,D.tr.length+(P?1:0)),R=cells<16?5:cells<49?7.5:10,u=Math.min(W/(R*1.75),H/(R*1.35)),cx=W/2,cy=H*.57,
  at=([a,b])=>[cx+(a-b)*u*.95,cy+(a+b)*u*.475];
  c.globalAlpha=.13;c.strokeStyle=ink;c.beginPath();for(let k=-5;k<=5;k++){c.moveTo(...at([k,-5]));c.lineTo(...at([k,5]));c.moveTo(...at([-5,k]));c.lineTo(...at([5,k]))}c.stroke();c.globalAlpha=1;
- const list=S.tr.map(t=>({t,s:slots[(t.k-1)%MAX]}));let tgt=null;
- if(pos){const s=slots[S.n%MAX],i=list.findIndex(o=>o.s===s);if(i>=0)list.splice(i,1);list.push({s})}
+ const list=D.tr.map(t=>({t,s:slots[(t.k-1)%MAX]}));let tgt=null;
+ if(P){const s=slots[D.n%MAX],i=list.findIndex(o=>o.s===s);if(i>=0)list.splice(i,1);list.push({s})}
  list.sort((p,q)=>p.s[0]+p.s[1]-q.s[0]-q.s[1]);
  for(const o of list){const[x,y]=at(o.s),t=o.t;
   if(t){const full=u*(.45+Math.min(2.4,Math.abs(t.pc)*1.1*(t.pl>=0?1.25:.35))+(t.k*7%5)*.12),age=calm||!t.b?1:Math.min(1,Math.max(0,(now-t.b)/900)),h=full*(1-(1-age)**3);
    box(x,y,u*.8,h,t.pl>=0?C[t.i]:'#8b8f94',t.k===sel?'aa':'33');
    if(t.pl<0){c.strokeStyle='#d23b54';c.lineWidth=2;c.beginPath();c.moveTo(x-u*.2,y-h-4);c.lineTo(x+u*.2,y-h+4);c.moveTo(x+u*.2,y-h-4);c.lineTo(x-u*.2,y-h+4);c.stroke();c.lineWidth=1}
    hit.push([x,y-h/2,t.k])}
-  else{const h=u*(.3+Math.min(1.6,pos.t/60)),k='#f0932b';box(x,y,u*.8,h,C[pos.i],'22');c.strokeStyle=k;c.lineWidth=2;c.beginPath();c.moveTo(x+u*.5,y);c.lineTo(x+u*.5,y-h-u*.8);c.moveTo(x-u*.6,y-h-u*.65);c.lineTo(x+u*.8,y-h-u*.65);c.moveTo(x-u*.3,y-h-u*.65);c.lineTo(x-u*.3,y-h-u*.2);c.stroke();c.lineWidth=1;tgt=[x,y-h]}}
+  else{const h=u*(.3+Math.min(1.6,P.t/60)),k='#f0932b';box(x,y,u*.8,h,C[P.i],'22');c.strokeStyle=k;c.lineWidth=2;c.beginPath();c.moveTo(x+u*.5,y);c.lineTo(x+u*.5,y-h-u*.8);c.moveTo(x-u*.6,y-h-u*.65);c.lineTo(x+u*.8,y-h-u*.65);c.moveTo(x-u*.3,y-h-u*.65);c.lineTo(x-u*.3,y-h-u*.2);c.stroke();c.lineWidth=1;tgt=[x,y-h]}}
  const oy=54+(calm?0:Math.sin(now/600)*4),ox=W/2;
  if(tgt){c.strokeStyle='#2fa35a';c.lineWidth=2;c.setLineDash([6,6]);c.lineDashOffset=calm?0:-now/40;c.beginPath();c.moveTo(ox,oy+34);c.lineTo(...tgt);c.stroke();c.setLineDash([]);c.lineWidth=1;
-  c.font='700 14px system-ui';c.textAlign='left';c.fillStyle=ink;c.fillText('Compra '+N[pos.i],ox+42,oy+6)}
+  c.font='700 14px system-ui';c.textAlign='left';c.fillStyle=ink;c.fillText('Compra '+N[P.i],ox+42,oy+6)}
  owl(ox,oy,1,now)}
-cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=40;for(const h of hit){const q=Math.hypot(h[0]-x,h[1]-y);if(q<d){d=q;b=h[2]}}sel=b;ui()});
+cv.addEventListener('click',e=>{if(V)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=40;for(const h of hit){const q=Math.hypot(h[0]-x,h[1]-y);if(q<d){d=q;b=h[2]}}sel=b;ui()});
 $('go').onclick=()=>{if(S.bal>=S.start/10)run=!run;ui()};
 const restart=()=>{S=fresh();pos=null;sel=null;run=true;step='Osserva';if(T)S.btc0=T[0].p;save();ui()};
 $('rst').onclick=restart;
@@ -188,7 +188,7 @@ async function euro(n){let x=null;try{const o=await get(B+'ticker/24hr?type=MINI
  if(!x||!good([x.p,x.o]))try{const o=await get(K+'SOL-EUR/stats');x={p:+o.last,o:+o.open}}catch(e){x=null}
  if(n===ask){eur=x&&good([x.p,x.o])?x:null;showSol()}}
 async function rpc(u,method,params){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),d=await x.json();if(d.result?.value==null)throw Error('dati');return d.result.value}finally{clearTimeout(k)}}
-async function wallet(){if(!adr)return;const a=adr,n=++ask;say('Leggo il saldo…');
+async function wallet(){if(!adr)return;const a=adr,n=++ask;if(sol==null)say('Leggo il saldo…');
  for(const u of RPC){try{const v=await rpc(u,'getBalance',[a]);if(!Number.isFinite(v))throw Error('dati');if(n!==ask)return;sol=v/1e9;showSol();euro(n);say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Il valore conta solo i SOL, non gli altri token.','mut');return}catch(e){if(n!==ask)return}}
  sol=null;showSol();say('Saldo non raggiungibile. Riprova tra poco.','dn')}
 $('pf').onsubmit=e=>{e.preventDefault();const v=$('adr').value.trim();
@@ -198,7 +198,7 @@ $('pf').onsubmit=e=>{e.preventDefault();const v=$('adr').value.trim();
 $('off').onclick=()=>{ask++;adr='';sol=null;$('adr').value='';showSol();say('Scollegato: indirizzo cancellato da questo telefono.');try{localStorage.removeItem(PK)}catch(e){}};
 try{adr=localStorage.getItem(PK)||''}catch(e){}
 if(adr){$('adr').value=adr;wallet()}
-setInterval(()=>{if(!document.hidden)wallet()},120000);
+setInterval(()=>{if(!document.hidden)wallet()},30000);
 // Prova sul passato: chiusure di un minuto, una posizione alla volta, stesse regole del vivo
 const BN=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','PEPE','BONK','SUI'],DAYS=7,MIN=DAYS*1440;
 async function past(say){const end=Math.floor(Date.now()/6e4)*6e4,t0=end-MIN*6e4,data=BN.map(()=>new Float64Array(MIN)),jobs=[];
@@ -208,14 +208,15 @@ async function past(say){const end=Math.floor(Date.now()/6e4)*6e4,t0=end-MIN*6e4
   for(const x of d){const i=Math.round((x[0]-t0)/6e4);if(i>=0&&i<MIN&&+x[4]>0)data[c][i]=+x[4]}say(++done/all)}}));
  for(const a of data){const f0=a.findIndex(x=>x>0);if(f0<0||f0>60)throw Error('dati');let miss=0;a.fill(a[f0],0,f0);for(let i=1;i<MIN;i++)if(!a[i]){a[i]=a[i-1];miss++}if(miss>MIN*.05)throw Error('dati')}
  return data}
-function replay(data,start,lev,fee){let bal=start,p=null,n=0,w=0,peak=start,dd=0;const eq=[start],L=data[0].length;
+function replay(data,start,lev,fee){let bal=start,p=null,n=0,w=0,peak=start,dd=0;const tr=[],eq=[start],L=data[0].length;
  for(let i=39;i<L&&bal>=start/10;i++){
-  if(p){const r=data[p.c][i]/p.p-1;if(out(r,i-p.i)||i==L-1){const pl=Math.max(-bal,bal*lev*(r-fee));bal+=pl;n++;if(pl>=0)w++;eq.push(bal);peak=Math.max(peak,bal);dd=Math.max(dd,1-bal/peak);p=null}}
+  if(p){const r=data[p.c][i]/p.p-1;if(out(r,i-p.i)||i==L-1){const pl=Math.max(-bal,bal*lev*(r-fee));bal+=pl;n++;if(pl>=0)w++;eq.push(bal);tr.push({k:n,i:N.indexOf(BN[p.c]),pl,pc:r*100,lev,bal,b:0});peak=Math.max(peak,bal);dd=Math.max(dd,1-bal/peak);p=null}}
   else if(i<L-1){let best=DIP,c=-1;data.forEach((a,k)=>{const q=z({h:a.subarray(i-39,i+1),p:a[i]});if(q<best){best=q;c=k}});if(c>=0)p={c,p:data[c][i],i}}}
- return{bal,n,w,dd,eq}}
-$('bb').onclick=async()=>{const bt=$('bb'),start=+$('cap').value,lev=+$('lev').value;bt.disabled=true;$('br').innerHTML=$('bs').innerHTML=$('bv').textContent='';
+ return{bal,n,w,dd,eq,tr}}
+let film=null;
+$('bb').onclick=async()=>{const bt=$('bb'),start=+$('cap').value,lev=+$('lev').value;bt.disabled=true;$('fast').hidden=true;$('br').innerHTML=$('bs').innerHTML=$('bv').textContent='';
  try{const data=await past(x=>$('bm').textContent=`Scarico i prezzi: ${Math.round(x*100)}%`);
-  const a=replay(data,start,lev,FEE),b=replay(data,start,lev,0),btc=start*data[0][MIN-1]/data[0][39];
+  const a=replay(data,start,lev,FEE),b=replay(data,start,lev,0),btc=start*data[0][MIN-1]/data[0][39];film={tr:a.tr,start};$('fast').hidden=!a.n;
   $('bm').textContent=`Partenza ${start} €, leva ${lev}, ultimi ${DAYS} giorni`;
   $('br').innerHTML=[['Saldo finale del gufo',f(a.bal)+' €'],['Solo Bitcoin, senza leva né commissioni',f(btc)+' €'],['Gufo, se le commissioni fossero zero',f(b.bal)+' €'],['Operazioni',a.n],['Vinte',a.n?`${a.w} (${Math.round(a.w/a.n*100)}%)`:'0'],['Calo peggiore dal massimo',f(a.dd*100)+'%']].map(x=>`<li><span>${x[0]}</span><b>${x[1]}</b></li>`).join('');
   const e=a.eq,W=$('bs').clientWidth||$('br').clientWidth||300,H=130,lo=Math.min(...e),hi=Math.max(start*1.01,...e),y=v=>H-8-(v-lo)/(hi-lo||1)*(H-16);
@@ -223,6 +224,11 @@ $('bb').onclick=async()=>{const bt=$('bb'),start=+$('cap').value,lev=+$('lev').v
   $('bv').textContent=(a.bal<start?'In questi 7 giorni il gufo avrebbe perso.':a.bal<btc?'Avrebbe guadagnato, ma meno del semplice Bitcoin.':'Avrebbe fatto meglio di Bitcoin in questi 7 giorni.')+' Sette giorni passati non dicono come andranno i prossimi.';
  }catch(e){$('bm').textContent='Prezzi passati non raggiungibili. Riprova tra un minuto.'}
  bt.disabled=false};
+// Replay: mostra nella città le operazioni della prova, senza toccare la partita
+$('fast').onclick=()=>{if(!film||V)return;const all=film.tr,step=calm?0:Math.max(120,Math.min(500,20000/all.length));V={tr:[],n:0,tot:all.length,bal:film.start};sel=null;$('fast').disabled=true;
+ document.querySelector('.city').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+ const next=()=>{if(V.n<all.length){const add=calm?all.slice():[all[V.n]];for(const t of add){V.tr.push({...t,b:performance.now()});V.n++;V.bal=t.bal}if(V.tr.length>MAX)V.tr=V.tr.slice(-MAX);ui();setTimeout(next,step)}
+  else setTimeout(()=>{V=null;$('fast').disabled=false;ui()},6000)};next()};
 let u2=0;
 function loop(now){if(now-u2>1000){u2=now;ui();showSol()}draw(now);requestAnimationFrame(loop)}
 const again=()=>{poll().finally(()=>setTimeout(again,bad?8000:SRC[src].ms))};
