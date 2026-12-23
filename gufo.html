@@ -56,11 +56,11 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <section class="ph"><h2>Il mio Phantom, sola lettura</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
 <form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
 <p id="sol"></p><p id="pm" role="status"></p></section>
-<p class="mut note">Il gufo guarda dieci criptovalute. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
+<p class="mut note">Il gufo guarda quattordici criptovalute. DOGE, SHIB, PEPE, BONK e WIF sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
 </main>
 <script>{
-const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT'],
-C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3c','#d65a9a','#b39a1e'],
+const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT','SHIB','PEPE','BONK','WIF'],
+C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3c','#d65a9a','#b39a1e','#e2572b','#4c9f38','#f2a516','#b98a5e'],
 f=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),
 calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='gufo-borsa-vero-1',MAX=100;
 let S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
