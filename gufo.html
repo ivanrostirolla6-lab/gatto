@@ -52,6 +52,9 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <section><h2>Cosa sta facendo il gufo</h2><div id="pipe"></div></section>
 <style>#log{list-style:none;margin:0;padding:0;font-size:14px}#log li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--soft)}</style>
 <section><h2>Ultime operazioni</h2><ol id="log"></ol></section>
+<style>.bt{grid-column:1/-1}.bt button{background:var(--ink);color:var(--card);margin:10px 0;width:100%}#bs{display:block;width:100%;height:130px}#bs:empty{display:none}#br{list-style:none;margin:8px 0 0;padding:0}#br li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--soft)}#bv{margin-top:8px;font-weight:650}</style>
+<section class="bt"><h2>Prova sul passato</h2><p class="mut">Rifà le operazioni del gufo sui prezzi veri degli ultimi 7 giorni, minuto per minuto, con il rischio e la cifra scelti sopra. Usa 10 crypto per non consumare troppi dati: scarica alcuni megabyte, meglio con il Wi-Fi. Non tocca la partita in corso.</p>
+<button id="bb">Prova gli ultimi 7 giorni</button><p id="bm" class="mut" role="status"></p><svg id="bs" role="img" aria-label="Saldo nella prova sul passato"></svg><ul id="br"></ul><p id="bv"></p></section>
 <style>.ph{grid-column:1/-1}.ph form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ph input{flex:3 1 220px;min-height:44px;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--mut);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}.ph button{flex:1 1 110px;background:var(--soft)}#sol{font-size:26px;font-weight:750;line-height:1.2}</style>
 <section class="ph"><h2>Il mio Phantom, sola lettura</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
 <form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
@@ -95,18 +98,19 @@ async function poll(){
 const z=t=>{const m=t.h.reduce((a,b)=>a+b)/t.h.length,s=Math.sqrt(t.h.reduce((a,b)=>a+(b-m)**2,0)/t.h.length)||1;return(t.p-m)/s};
 const ret=()=>T[pos.i].p/pos.p-1;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,pos}))}catch(e){}}
+const FEE=.002,DIP=-2,out=(r,min)=>r>.012||r<-.011||min>180; // regole uguali dal vivo e nella prova
 function tick(){
  if(S.bal<S.start/10){run=false;return}
  if(pos&&!T[pos.i].ok)return;
  if(pos){pos.t=(Date.now()-pos.at)/6e4;step=pos.t<.3?'Ordine':'In corso';const r=ret();
-  if(r>.012||r<-.011||pos.t>180){const pl=Math.max(-S.bal,S.bal*pos.lev*(r-.002));S.bal+=pl;S.n++;pl>=0?S.w++:S.l++;
+  if(out(r,pos.t)){const pl=Math.max(-S.bal,S.bal*pos.lev*(r-FEE));S.bal+=pl;S.n++;pl>=0?S.w++:S.l++;
    S.tr.push({k:S.n,i:pos.i,pl,pc:r*100,lev:pos.lev,h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),b:performance.now()});
    if(S.tr.length>MAX)S.tr.shift();S.eq.push(S.bal);if(S.eq.length>400)S.eq.shift();pos=null;step='Osserva';save()}
  }else{const q=T.map(t=>t.ok?z(t):Infinity);cand=q.indexOf(Math.min(...q));step=q[cand]<-1.5?'Segnale':'Osserva';
-  if(q[cand]<-2){pos={i:cand,p:T[cand].p,t:0,at:Date.now(),lev:+$('lev').value};step='Ordine';save()}}
+  if(q[cand]<DIP){pos={i:cand,p:T[cand].p,t:0,at:Date.now(),lev:+$('lev').value};step='Ordine';save()}}
 }
 function ui(){
- const live=pos&&T&&T[pos.i].p?S.bal*pos.lev*(ret()-.002):0,tot=Math.max(0,S.bal+live);
+ const live=pos&&T&&T[pos.i].p?S.bal*pos.lev*(ret()-FEE):0,tot=Math.max(0,S.bal+live);
  $('bal').textContent=f(tot)+' €';
  $('stat').innerHTML=`<span class="${tot>=S.start?'up':'dn'}">${sg((tot/S.start-1)*100)}%</span>, ${S.w} vinte, ${S.l} perse`;
  $('net').textContent=T?`Prezzi ${SRC[src].n}, aggiornati alle ${new Date(lastOk).toLocaleTimeString('it-IT')}`:bad?'Prezzi non raggiungibili, riprovo da solo…':'Cerco i prezzi…';
@@ -186,6 +190,30 @@ $('off').onclick=()=>{ask++;adr='';sol=null;$('adr').value='';showSol();say('Sco
 try{adr=localStorage.getItem(PK)||''}catch(e){}
 if(adr){$('adr').value=adr;wallet()}
 setInterval(()=>{if(!document.hidden)wallet()},120000);
+// Prova sul passato: chiusure di un minuto, una posizione alla volta, stesse regole del vivo
+const BN=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','PEPE','BONK','SUI'],DAYS=7,MIN=DAYS*1440;
+async function past(say){const end=Math.floor(Date.now()/6e4)*6e4,t0=end-MIN*6e4,data=BN.map(()=>new Float64Array(MIN)),jobs=[];
+ BN.forEach((n,c)=>{for(let k=0;k<MIN;k+=1000)jobs.push([n,c,k])});const all=jobs.length;let done=0;
+ await Promise.all([1,2,3,4,5].map(async()=>{for(let j;j=jobs.shift();){const[n,c,k]=j,u=B+`klines?symbol=${n}USDT&interval=1m&limit=1000&startTime=${t0+k*6e4}&endTime=${Math.min(end,t0+(k+1000)*6e4)-1}`;
+  let d;try{d=await get(u)}catch(e){await new Promise(z=>setTimeout(z,1500));d=await get(u)}
+  for(const x of d){const i=Math.round((x[0]-t0)/6e4);if(i>=0&&i<MIN&&+x[4]>0)data[c][i]=+x[4]}say(++done/all)}}));
+ for(const a of data){const f0=a.findIndex(x=>x>0);if(f0<0||f0>60)throw Error('dati');let miss=0;a.fill(a[f0],0,f0);for(let i=1;i<MIN;i++)if(!a[i]){a[i]=a[i-1];miss++}if(miss>MIN*.05)throw Error('dati')}
+ return data}
+function replay(data,start,lev,fee){let bal=start,p=null,n=0,w=0,peak=start,dd=0;const eq=[start],L=data[0].length;
+ for(let i=39;i<L&&bal>=start/10;i++){
+  if(p){const r=data[p.c][i]/p.p-1;if(out(r,i-p.i)||i==L-1){const pl=Math.max(-bal,bal*lev*(r-fee));bal+=pl;n++;if(pl>=0)w++;eq.push(bal);peak=Math.max(peak,bal);dd=Math.max(dd,1-bal/peak);p=null}}
+  else if(i<L-1){let best=DIP,c=-1;data.forEach((a,k)=>{const q=z({h:a.subarray(i-39,i+1),p:a[i]});if(q<best){best=q;c=k}});if(c>=0)p={c,p:data[c][i],i}}}
+ return{bal,n,w,dd,eq}}
+$('bb').onclick=async()=>{const bt=$('bb'),start=+$('cap').value,lev=+$('lev').value;bt.disabled=true;$('br').innerHTML=$('bs').innerHTML=$('bv').textContent='';
+ try{const data=await past(x=>$('bm').textContent=`Scarico i prezzi: ${Math.round(x*100)}%`);
+  const a=replay(data,start,lev,FEE),b=replay(data,start,lev,0),btc=start*data[0][MIN-1]/data[0][39];
+  $('bm').textContent=`Partenza ${start} €, leva ${lev}, ultimi ${DAYS} giorni`;
+  $('br').innerHTML=[['Saldo finale del gufo',f(a.bal)+' €'],['Solo Bitcoin, senza leva né commissioni',f(btc)+' €'],['Gufo, se le commissioni fossero zero',f(b.bal)+' €'],['Operazioni',a.n],['Vinte',a.n?`${a.w} (${Math.round(a.w/a.n*100)}%)`:'0'],['Calo peggiore dal massimo',f(a.dd*100)+'%']].map(x=>`<li><span>${x[0]}</span><b>${x[1]}</b></li>`).join('');
+  const e=a.eq,W=$('bs').clientWidth||$('br').clientWidth||300,H=130,lo=Math.min(...e),hi=Math.max(start*1.01,...e),y=v=>H-8-(v-lo)/(hi-lo||1)*(H-16);
+  $('bs').innerHTML=`<line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="var(--mut)" stroke-dasharray="4 5"/><polyline points="${e.map((v,i)=>i/Math.max(1,e.length-1)*W+','+y(v)).join(' ')}" fill="none" stroke="var(--${a.bal>=start?'up':'dn'})" stroke-width="3" stroke-linejoin="round"/>`;
+  $('bv').textContent=(a.bal<start?'In questi 7 giorni il gufo avrebbe perso.':a.bal<btc?'Avrebbe guadagnato, ma meno del semplice Bitcoin.':'Avrebbe fatto meglio di Bitcoin in questi 7 giorni.')+' Sette giorni passati non dicono come andranno i prossimi.';
+ }catch(e){$('bm').textContent='Prezzi passati non raggiungibili. Riprova tra un minuto.'}
+ bt.disabled=false};
 let u2=0;
 function loop(now){if(now-u2>1000){u2=now;ui();showSol()}draw(now);requestAnimationFrame(loop)}
 const again=()=>{poll().finally(()=>setTimeout(again,bad?8000:SRC[src].ms))};
