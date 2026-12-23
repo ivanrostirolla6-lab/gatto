@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gufo Borsa dal vivo</title>
+<meta name="apple-mobile-web-app-title" content="Gufo Borsa">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4e5e8,#111315);--card:light-dark(#fff,#1c1f22);--soft:light-dark(#f1f2f3,#282c30);--ink:light-dark(#121416,#f0f1f2);--mut:light-dark(#5c6268,#a5acb3);--up:light-dark(#1f7a40,#5fce88);--dn:light-dark(#b3293f,#ff8296);--sim:light-dark(#8f4f00,#ffbe6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+section{background:var(--card);border-radius:16px;padding:14px}
+h2{font-size:15px;margin:0 0 10px;font-weight:650}
+p{margin:0}.mut{color:var(--mut);font-size:14px}.up{color:var(--up)}.dn{color:var(--dn)}
+button,select{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+@media(min-width:900px){main{grid-template-columns:2fr 1fr}header,.ctl,.note{grid-column:1/-1}.city{grid-row:span 2}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 20px}
+h1{font-size:24px;line-height:1.1;margin:0}
+#bal{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.sim{color:var(--sim);font-weight:650;font-size:15px}
+.st{font-size:15px;text-align:right}
+</style>
+<header><div><h1>Gufo Borsa</h1><p class="sim">Prezzi veri, soldi finti</p><p class="mut" id="net">Cerco i prezzi…</p></div>
+<div class="st"><div id="bal">50,00 €</div><div id="stat"></div></div></header>
+<style>
+.city{padding:0;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-y}
+#info{position:absolute;left:14px;right:14px;bottom:12px;font-size:14px;background:var(--soft);border-radius:10px;padding:8px 12px}
+</style>
+<section class="city"><canvas id="cv" role="img" aria-label="Città che cresce: un palazzo per ogni operazione"></canvas><p id="info" aria-live="off"></p></section>
+<style>.ctl{display:flex;flex-wrap:wrap;gap:8px}.ctl>*{flex:1 1 140px}#go{background:var(--ink);color:var(--card)}</style>
+<div class="ctl"><button id="go">Pausa</button>
+<select id="lev" aria-label="Rischio"><option value="1">Prudente, leva 1</option><option value="3" selected>Medio, leva 3</option><option value="10">Spericolato, leva 10</option></select>
+<button id="rst">Ricomincia da 50 €</button></div>
+<style>
+#map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:4px;grid-auto-flow:dense}
+#map div{border-radius:8px;padding:7px 8px;color:#fff;font-size:13px;line-height:1.3;overflow:hidden}
+#map b{display:block;font-size:15px}#map .w{grid-column:span 2}#map .b{grid-row:span 2}#map .on{box-shadow:inset 0 0 0 3px #fff}
+</style>
+<section><h2>Prezzi veri, ultime 24 ore</h2><div id="map"></div></section>
+<style>#eq{display:block;width:100%;height:130px}</style>
+<section><h2>Saldo, partendo da 50 €</h2><svg id="eq" role="img" aria-label="Andamento del saldo"></svg><p class="mut" id="rng"></p><p id="btc" style="margin-top:8px;font-size:15px"></p></section>
+<style>
+#pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+#pipe div{background:var(--soft);border-radius:10px;padding:10px 4px;min-height:66px}
+#pipe b{display:block;font-size:15px;margin-top:4px}#pipe .a{background:light-dark(#1f7a40,#23693c);color:#fff}
+</style>
+<section><h2>Cosa sta facendo il gufo</h2><div id="pipe"></div></section>
+<style>#log{list-style:none;margin:0;padding:0;font-size:14px}#log li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--soft)}</style>
+<section><h2>Ultime operazioni</h2><ol id="log"></ol></section>
+<style>.ph{grid-column:1/-1}.ph form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ph input{flex:3 1 220px;min-height:44px;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--mut);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}.ph button{flex:1 1 110px;background:var(--soft)}#sol{font-size:26px;font-weight:750;line-height:1.2}</style>
+<section class="ph"><h2>Il mio Phantom, sola lettura</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
+<form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
+<p id="sol"></p><p id="pm" role="status"></p></section>
+<p class="mut note">Il gufo guarda dieci criptovalute. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT'],
+C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3c','#d65a9a','#b39a1e'],
+f=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),
+calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='gufo-borsa-vero-1',MAX=100;
+let S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
+const fresh=()=>({bal:50,n:0,w:0,l:0,eq:[50],tr:[],btc0:null,pos:null});
+const get=async u=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}};
+// Due fonti pubbliche, senza chiavi né conto: se la prima non risponde si passa alla seconda
+const B='https://data-api.binance.vision/api/v3/',K='https://api.exchange.coinbase.com/products/';
+const SRC=[{n:'Binance',ms:5000,
+ now:async()=>{const d=await get(B+'ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(N.map(n=>n+'USDT'))));return N.map(n=>{const o=d.find(x=>x.symbol==n+'USDT');return{p:+o.lastPrice,o:+o.openPrice}})},
+ hist:n=>get(B+`klines?symbol=${n}USDT&interval=1m&limit=40`).then(d=>d.map(x=>+x[4]))},
+{n:'Coinbase',ms:20000,
+ now:()=>Promise.all(N.map(n=>get(K+n+'-USD/stats').then(o=>({p:+o.last,o:+o.open})))),
+ hist:n=>get(K+n+'-USD/candles?granularity=60').then(d=>d.slice(0,40).reverse().map(x=>+x[4]))}];
+const good=a=>a.length>0&&a.every(x=>x>0&&isFinite(x));
+async function poll(){
+ if(busy)return;busy=true;const s=SRC[src];
+ try{
+  const q=await s.now();if(!good(q.flatMap(x=>[x.p,x.o])))throw Error('dati');
+  if(!T||Date.now()-lastOk>150000){const hs=await Promise.all(N.map(s.hist));if(!hs.every(good))throw Error('dati');T=N.map((n,i)=>({n,p:q[i].p,o:q[i].o,h:hs[i]}));T.m=Math.floor(Date.now()/6e4)}
+  const m=Math.floor(Date.now()/6e4);
+  T.forEach((t,i)=>{t.p=q[i].p;t.o=q[i].o;if(m>T.m){t.h.push(t.p);if(t.h.length>40)t.h.shift()}else t.h[t.h.length-1]=t.p});T.m=m;
+  if(!S.btc0){S.btc0=T[0].p;save()}
+  lastOk=Date.now();bad=false;if(run)tick();
+ }catch(e){bad=true;src=1-src;T=null}
+ busy=false;ui()}
+const z=t=>{const m=t.h.reduce((a,b)=>a+b)/t.h.length,s=Math.sqrt(t.h.reduce((a,b)=>a+(b-m)**2,0)/t.h.length)||1;return(t.p-m)/s};
+const ret=()=>T[pos.i].p/pos.p-1;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,pos}))}catch(e){}}
+function tick(){
+ if(S.bal<5){run=false;return}
+ if(pos){pos.t=(Date.now()-pos.at)/6e4;step=pos.t<.3?'Ordine':'In corso';const r=ret();
+  if(r>.012||r<-.011||pos.t>180){const pl=Math.max(-S.bal,S.bal*pos.lev*(r-.002));S.bal+=pl;S.n++;pl>=0?S.w++:S.l++;
+   S.tr.push({k:S.n,i:pos.i,pl,pc:r*100,lev:pos.lev,h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),b:performance.now()});
+   if(S.tr.length>MAX)S.tr.shift();S.eq.push(S.bal);if(S.eq.length>400)S.eq.shift();pos=null;step='Osserva';save()}
+ }else{const q=T.map(z);cand=q.indexOf(Math.min(...q));step=q[cand]<-1.5?'Segnale':'Osserva';
+  if(q[cand]<-2){pos={i:cand,p:T[cand].p,t:0,at:Date.now(),lev:+$('lev').value};step='Ordine';save()}}
+}
+function ui(){
+ const live=pos&&T?S.bal*pos.lev*(ret()-.002):0,tot=Math.max(0,S.bal+live);
+ $('bal').textContent=f(tot)+' €';
+ $('stat').innerHTML=`<span class="${tot>=50?'up':'dn'}">${sg((tot/50-1)*100)}%</span>, ${S.w} vinte, ${S.l} perse`;
+ $('net').textContent=T?`Prezzi ${SRC[src].n}, aggiornati alle ${new Date(lastOk).toLocaleTimeString('it-IT')}`:bad?'Prezzi non raggiungibili, riprovo da solo…':'Cerco i prezzi…';
+ $('btc').textContent=T&&S.btc0?`Con 50 € messi solo in Bitcoin, nello stesso periodo avresti ${f(50*T[0].p/S.btc0)} €.`:'';
+ if(T)$('map').innerHTML=T.map((t,i)=>{const d=(t.p/t.o-1)*100,a=Math.min(1,Math.abs(d)/6);
+  return`<div class="${i<3?'w ':i==3?'w ':''}${i==0?'b ':''}${pos&&pos.i==i?'on':''}" style="background:hsl(${d>=0?146:350} ${35+a*25}% ${22+a*10}%)"><b>${t.n}</b>${sg(d)}%${i<1?`<br>${t.p.toLocaleString('it-IT',{maximumFractionDigits:0})} $`:''}</div>`}).join('');
+ const nm=N[pos?pos.i:cand];
+ $('pipe').innerHTML=['Osserva','Segnale','Ordine','In corso'].map(s=>`<div class="${s==step?'a':''}">${s}<b>${T&&s==step?(s=='In corso'?sg(live)+' €':nm):''}</b></div>`).join('');
+ $('log').innerHTML=S.tr.slice(-7).reverse().map(t=>`<li><span class="mut">${t.h}</span><span>${N[t.i]} ${sg(t.pc)}%</span><b class="${t.pl>=0?'up':'dn'}">${sg(t.pl)} €</b></li>`).join('')||'<li style="display:block">Ancora nessuna operazione.</li>';
+ const s=S.tr.find(t=>t.k===sel);
+ $('info').textContent=S.bal<5?'Il gufo è al verde. Premi Ricomincia per ripartire da 50 €.':s?`Palazzo ${s.k}: ${N[s.i]}, ${sg(s.pl)} €, leva ${s.lev}`:`${S.n} ${S.n==1?'palazzo costruito':'palazzi costruiti'}. ${S.n?'Toccane uno per vedere l’operazione.':'Il primo arriva quando il gufo vende: può volerci un po’.'}`;
+ $('go').textContent=run?'Pausa':'Avvia';
+ const e=[...S.eq,tot],W=$('eq').clientWidth||300,H=130,lo=Math.min(50,...e),hi=Math.max(50.5,...e),y=v=>H-8-(v-lo)/(hi-lo)*(H-16),x=i=>i/Math.max(1,e.length-1)*W;
+ $('eq').innerHTML=`<line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--mut)" stroke-dasharray="4 5"/><polyline points="${e.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--${tot>=50?'up':'dn'})" stroke-width="3" stroke-linejoin="round"/>`;
+ $('rng').textContent=`Minimo ${f(Math.min(...e))} €, massimo ${f(Math.max(...e))} €`;
+}
+// Città: posti ordinati dal centro verso fuori
+const slots=[];for(let a=0;a<10;a++)for(let b=0;b<10;b++)slots.push([a-4.5,b-4.5]);
+slots.sort((p,q)=>Math.hypot(...p)-Math.hypot(...q)||p[0]-q[0]);
+const cv=$('cv'),c=cv.getContext('2d');let hit=[],W=0,H=0;
+function size(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+const poly=(p,fill,st)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(st){c.strokeStyle=st;c.stroke()}};
+function box(x,y,u,h,col,al){const v=u/2,k=u*.82,m=v*.82;
+ poly([[x-k,y],[x,y+m],[x,y+m-h],[x-k,y-h]],col+al,col);
+ poly([[x+k,y],[x,y+m],[x,y+m-h],[x+k,y-h]],col+'66',col);
+ poly([[x-k,y-h],[x,y+m-h],[x+k,y-h],[x,y-m-h]],col+'99',col);
+ c.globalAlpha=.55;c.beginPath();for(let q=y-6;q>y-h+4;q-=9){c.moveTo(x-k*.75,q+m*.25);c.lineTo(x-k*.25,q+m*.75);c.moveTo(x+k*.75,q+m*.25);c.lineTo(x+k*.25,q+m*.75)}c.stroke();c.globalAlpha=1}
+function owl(x,y,s,now){c.save();c.translate(x,y);c.scale(s,s);
+ const el=(a,b,r,q,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(a,b,r,q,0,0,7);c.fill()};
+ poly([[-25,-12],[-23,-36],[-6,-24]],'#6b4a35');poly([[25,-12],[23,-36],[6,-24]],'#6b4a35');
+ el(0,4,28,31,'#8a6147');el(-25,8,8,19,'#6b4a35');el(25,8,8,19,'#6b4a35');el(0,15,17,17,'#ecd3b0');
+ const bl=!calm&&now%3800<130?.1:1;for(const e of[-11,11]){el(e,-6,11,11,'#fff');el(e+(pos?1:0),-4,5.5,5.5*bl,'#1a1a1a');if(bl==1)el(e+2,-7,1.8,1.8,'#fff')}
+ poly([[-4,2],[4,2],[0,10]],'#f0932b');
+ c.fillStyle='#ffd23e';c.beginPath();c.arc(0,-19,19,Math.PI,0);c.fill();c.fillRect(-24,-20,48,5);c.fillStyle='#e0ad12';c.fillRect(-3,-38,6,18);c.restore()}
+function draw(now){
+ const st=getComputedStyle(cv),ink=st.color;c.clearRect(0,0,W,H);c.lineWidth=1;hit=[];
+ const cells=Math.min(MAX,S.tr.length+(pos?1:0)),R=cells<16?5:cells<49?7.5:10,u=Math.min(W/(R*1.75),H/(R*1.35)),cx=W/2,cy=H*.57,
+ at=([a,b])=>[cx+(a-b)*u*.95,cy+(a+b)*u*.475];
+ c.globalAlpha=.13;c.strokeStyle=ink;c.beginPath();for(let k=-5;k<=5;k++){c.moveTo(...at([k,-5]));c.lineTo(...at([k,5]));c.moveTo(...at([-5,k]));c.lineTo(...at([5,k]))}c.stroke();c.globalAlpha=1;
+ const list=S.tr.map(t=>({t,s:slots[(t.k-1)%MAX]}));let tgt=null;
+ if(pos){const s=slots[S.n%MAX],i=list.findIndex(o=>o.s===s);if(i>=0)list.splice(i,1);list.push({s})}
+ list.sort((p,q)=>p.s[0]+p.s[1]-q.s[0]-q.s[1]);
+ for(const o of list){const[x,y]=at(o.s),t=o.t;
+  if(t){const full=u*(.45+Math.min(2.4,Math.abs(t.pc)*1.1*(t.pl>=0?1.25:.35))+(t.k*7%5)*.12),age=calm||!t.b?1:Math.min(1,Math.max(0,(now-t.b)/900)),h=full*(1-(1-age)**3);
+   box(x,y,u*.8,h,t.pl>=0?C[t.i]:'#8b8f94',t.k===sel?'aa':'33');
+   if(t.pl<0){c.strokeStyle='#d23b54';c.lineWidth=2;c.beginPath();c.moveTo(x-u*.2,y-h-4);c.lineTo(x+u*.2,y-h+4);c.moveTo(x+u*.2,y-h-4);c.lineTo(x-u*.2,y-h+4);c.stroke();c.lineWidth=1}
+   hit.push([x,y-h/2,t.k])}
+  else{const h=u*(.3+Math.min(1.6,pos.t/60)),k='#f0932b';box(x,y,u*.8,h,C[pos.i],'22');c.strokeStyle=k;c.lineWidth=2;c.beginPath();c.moveTo(x+u*.5,y);c.lineTo(x+u*.5,y-h-u*.8);c.moveTo(x-u*.6,y-h-u*.65);c.lineTo(x+u*.8,y-h-u*.65);c.moveTo(x-u*.3,y-h-u*.65);c.lineTo(x-u*.3,y-h-u*.2);c.stroke();c.lineWidth=1;tgt=[x,y-h]}}
+ const oy=54+(calm?0:Math.sin(now/600)*4),ox=W/2;
+ if(tgt){c.strokeStyle='#2fa35a';c.lineWidth=2;c.setLineDash([6,6]);c.lineDashOffset=calm?0:-now/40;c.beginPath();c.moveTo(ox,oy+34);c.lineTo(...tgt);c.stroke();c.setLineDash([]);c.lineWidth=1;
+  c.font='700 14px system-ui';c.textAlign='left';c.fillStyle=ink;c.fillText('Compra '+N[pos.i],ox+42,oy+6)}
+ owl(ox,oy,1,now)}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=40;for(const h of hit){const q=Math.hypot(h[0]-x,h[1]-y);if(q<d){d=q;b=h[2]}}sel=b;ui()});
+$('go').onclick=()=>{if(S.bal>=5)run=!run;ui()};
+$('rst').onclick=()=>{S=fresh();pos=null;sel=null;run=true;step='Osserva';if(T)S.btc0=T[0].p;save();ui()};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.bal>=0&&Array.isArray(o.tr)&&Array.isArray(o.eq)){S=o;if(o.pos&&N[o.pos.i])pos=o.pos}}catch(e){}
+if(!S)S=fresh();
+S.tr.forEach(t=>t.b=0);
+// Phantom: solo indirizzo pubblico e saldo. Nessuna connessione al portafoglio, nessuna firma, nessuna chiave.
+const PK='gufo-borsa-indirizzo',RPC=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];let adr='',sol=null,ask=0;
+const say=(t,c='')=>{$('pm').textContent=t;$('pm').className=c};
+const showSol=()=>{$('sol').textContent=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL'+(T?`, circa ${f(sol*T[2].p)} $`:'')};
+async function rpc(u,a){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getBalance',params:[a]})}),d=await x.json();if(!Number.isFinite(d.result?.value))throw Error('dati');return d.result.value/1e9}finally{clearTimeout(k)}}
+async function wallet(){if(!adr)return;const a=adr,n=++ask;say('Leggo il saldo…');
+ for(const u of RPC){try{const v=await rpc(u,a);if(n!==ask)return;sol=v;showSol();say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Conta solo i SOL, non gli altri token né i collezionabili.','mut');return}catch(e){if(n!==ask)return}}
+ sol=null;showSol();say('Saldo non raggiungibile. Riprova tra poco.','dn')}
+$('pf').onsubmit=e=>{e.preventDefault();const v=$('adr').value.trim();
+ if(/\s/.test(v)||v.length>60||v[0]=='['){$('adr').value='';say('Fermo: sembrano parole di recupero o una chiave privata. Le ho cancellate e non le ho inviate. Serve solo l’indirizzo pubblico.','dn');return}
+ if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)){say('Non sembra un indirizzo Solana. In Phantom tocca Ricevi, poi copia quello di Solana.','dn');return}
+ adr=v;sol=null;showSol();try{localStorage.setItem(PK,v)}catch(e){}wallet()};
+$('off').onclick=()=>{ask++;adr='';sol=null;$('adr').value='';showSol();say('Scollegato: indirizzo cancellato da questo telefono.');try{localStorage.removeItem(PK)}catch(e){}};
+try{adr=localStorage.getItem(PK)||''}catch(e){}
+if(adr){$('adr').value=adr;wallet()}
+setInterval(()=>{if(!document.hidden)wallet()},120000);
+let u2=0;
+function loop(now){if(now-u2>1000){u2=now;ui();showSol()}draw(now);requestAnimationFrame(loop)}
+const again=()=>{poll().finally(()=>setTimeout(again,bad?8000:SRC[src].ms))};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+ui();again();requestAnimationFrame(loop);
+}</script></body></html>
