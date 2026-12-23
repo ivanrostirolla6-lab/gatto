@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <style>.ctl{display:flex;flex-wrap:wrap;gap:8px}.ctl>*{flex:1 1 140px}#go{background:var(--ink);color:var(--card)}</style>
 <div class="ctl"><button id="go">Pausa</button>
 <select id="lev" aria-label="Rischio"><option value="1">Prudente, leva 1</option><option value="3" selected>Medio, leva 3</option><option value="10">Spericolato, leva 10</option></select>
-<button id="rst">Ricomincia da 50 €</button></div>
+<select id="cap" aria-label="Soldi finti di partenza"><option value="10" selected>Parti con 10 € finti</option><option value="50">Parti con 50 € finti</option></select><button id="rst">Ricomincia da 10 €</button></div>
 <style>
 #map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:4px;grid-auto-flow:dense}
 #map div{border-radius:8px;padding:7px 8px;color:#fff;font-size:13px;line-height:1.3;overflow:hidden}
@@ -43,7 +43,7 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 </style>
 <section><h2>Prezzi veri, ultime 24 ore</h2><div id="map"></div></section>
 <style>#eq{display:block;width:100%;height:130px}</style>
-<section><h2>Saldo, partendo da 50 €</h2><svg id="eq" role="img" aria-label="Andamento del saldo"></svg><p class="mut" id="rng"></p><p id="btc" style="margin-top:8px;font-size:15px"></p></section>
+<section><h2 id="eqh">Saldo</h2><svg id="eq" role="img" aria-label="Andamento del saldo"></svg><p class="mut" id="rng"></p><p id="btc" style="margin-top:8px;font-size:15px"></p></section>
 <style>
 #pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
 #pipe div{background:var(--soft);border-radius:10px;padding:10px 4px;min-height:66px}
@@ -64,7 +64,7 @@ C=['#2f80ed','#e8863a','#c0504d','#17a2b8','#7b61d1','#3b9b57','#7d8790','#a86b3
 f=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),sg=x=>(x>=0?'+':'−')+f(Math.abs(x)),
 calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='gufo-borsa-vero-1',MAX=100;
 let S,T=null,pos=null,run=true,lastOk=0,busy=false,src=0,bad=false,sel=null,step='Osserva',cand=0;
-const fresh=()=>({bal:50,n:0,w:0,l:0,eq:[50],tr:[],btc0:null,pos:null});
+const fresh=()=>{const v=+$('cap').value;return{start:v,bal:v,n:0,w:0,l:0,eq:[v],tr:[],btc0:null,pos:null}};
 const get=async u=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(k)}};
 // Due fonti pubbliche, senza chiavi né conto: se la prima non risponde si passa alla seconda
 const B='https://data-api.binance.vision/api/v3/',K='https://api.exchange.coinbase.com/products/';
@@ -90,7 +90,7 @@ const z=t=>{const m=t.h.reduce((a,b)=>a+b)/t.h.length,s=Math.sqrt(t.h.reduce((a,
 const ret=()=>T[pos.i].p/pos.p-1;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,pos}))}catch(e){}}
 function tick(){
- if(S.bal<5){run=false;return}
+ if(S.bal<S.start/10){run=false;return}
  if(pos){pos.t=(Date.now()-pos.at)/6e4;step=pos.t<.3?'Ordine':'In corso';const r=ret();
   if(r>.012||r<-.011||pos.t>180){const pl=Math.max(-S.bal,S.bal*pos.lev*(r-.002));S.bal+=pl;S.n++;pl>=0?S.w++:S.l++;
    S.tr.push({k:S.n,i:pos.i,pl,pc:r*100,lev:pos.lev,h:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),b:performance.now()});
@@ -101,19 +101,20 @@ function tick(){
 function ui(){
  const live=pos&&T?S.bal*pos.lev*(ret()-.002):0,tot=Math.max(0,S.bal+live);
  $('bal').textContent=f(tot)+' €';
- $('stat').innerHTML=`<span class="${tot>=50?'up':'dn'}">${sg((tot/50-1)*100)}%</span>, ${S.w} vinte, ${S.l} perse`;
+ $('stat').innerHTML=`<span class="${tot>=S.start?'up':'dn'}">${sg((tot/S.start-1)*100)}%</span>, ${S.w} vinte, ${S.l} perse`;
  $('net').textContent=T?`Prezzi ${SRC[src].n}, aggiornati alle ${new Date(lastOk).toLocaleTimeString('it-IT')}`:bad?'Prezzi non raggiungibili, riprovo da solo…':'Cerco i prezzi…';
- $('btc').textContent=T&&S.btc0?`Con 50 € messi solo in Bitcoin, nello stesso periodo avresti ${f(50*T[0].p/S.btc0)} €.`:'';
+ $('btc').textContent=T&&S.btc0?`Con ${S.start} € messi solo in Bitcoin, nello stesso periodo avresti ${f(S.start*T[0].p/S.btc0)} €.`:'';
  if(T)$('map').innerHTML=T.map((t,i)=>{const d=(t.p/t.o-1)*100,a=Math.min(1,Math.abs(d)/6);
   return`<div class="${i<3?'w ':i==3?'w ':''}${i==0?'b ':''}${pos&&pos.i==i?'on':''}" style="background:hsl(${d>=0?146:350} ${35+a*25}% ${22+a*10}%)"><b>${t.n}</b>${sg(d)}%${i<1?`<br>${t.p.toLocaleString('it-IT',{maximumFractionDigits:0})} $`:''}</div>`}).join('');
  const nm=N[pos?pos.i:cand];
  $('pipe').innerHTML=['Osserva','Segnale','Ordine','In corso'].map(s=>`<div class="${s==step?'a':''}">${s}<b>${T&&s==step?(s=='In corso'?sg(live)+' €':nm):''}</b></div>`).join('');
  $('log').innerHTML=S.tr.slice(-7).reverse().map(t=>`<li><span class="mut">${t.h}</span><span>${N[t.i]} ${sg(t.pc)}%</span><b class="${t.pl>=0?'up':'dn'}">${sg(t.pl)} €</b></li>`).join('')||'<li style="display:block">Ancora nessuna operazione.</li>';
  const s=S.tr.find(t=>t.k===sel);
- $('info').textContent=S.bal<5?'Il gufo è al verde. Premi Ricomincia per ripartire da 50 €.':s?`Palazzo ${s.k}: ${N[s.i]}, ${sg(s.pl)} €, leva ${s.lev}`:`${S.n} ${S.n==1?'palazzo costruito':'palazzi costruiti'}. ${S.n?'Toccane uno per vedere l’operazione.':'Il primo arriva quando il gufo vende: può volerci un po’.'}`;
+ $('info').textContent=S.bal<S.start/10?'Il gufo è al verde. Premi Ricomincia per ripartire.':s?`Palazzo ${s.k}: ${N[s.i]}, ${sg(s.pl)} €, leva ${s.lev}`:`${S.n} ${S.n==1?'palazzo costruito':'palazzi costruiti'}. ${S.n?'Toccane uno per vedere l’operazione.':'Il primo arriva quando il gufo vende: può volerci un po’.'}`;
+ $('eqh').textContent=`Saldo, partendo da ${S.start} €`;$('rst').textContent=`Ricomincia da ${$('cap').value} €`;
  $('go').textContent=run?'Pausa':'Avvia';
- const e=[...S.eq,tot],W=$('eq').clientWidth||300,H=130,lo=Math.min(50,...e),hi=Math.max(50.5,...e),y=v=>H-8-(v-lo)/(hi-lo)*(H-16),x=i=>i/Math.max(1,e.length-1)*W;
- $('eq').innerHTML=`<line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--mut)" stroke-dasharray="4 5"/><polyline points="${e.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--${tot>=50?'up':'dn'})" stroke-width="3" stroke-linejoin="round"/>`;
+ const e=[...S.eq,tot],W=$('eq').clientWidth||300,H=130,lo=Math.min(S.start,...e),hi=Math.max(S.start*1.01,...e),y=v=>H-8-(v-lo)/(hi-lo)*(H-16),x=i=>i/Math.max(1,e.length-1)*W;
+ $('eq').innerHTML=`<line x1="0" x2="${W}" y1="${y(S.start)}" y2="${y(S.start)}" stroke="var(--mut)" stroke-dasharray="4 5"/><polyline points="${e.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="var(--${tot>=S.start?'up':'dn'})" stroke-width="3" stroke-linejoin="round"/>`;
  $('rng').textContent=`Minimo ${f(Math.min(...e))} €, massimo ${f(Math.max(...e))} €`;
 }
 // Città: posti ordinati dal centro verso fuori
@@ -154,9 +155,10 @@ function draw(now){
   c.font='700 14px system-ui';c.textAlign='left';c.fillStyle=ink;c.fillText('Compra '+N[pos.i],ox+42,oy+6)}
  owl(ox,oy,1,now)}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=40;for(const h of hit){const q=Math.hypot(h[0]-x,h[1]-y);if(q<d){d=q;b=h[2]}}sel=b;ui()});
-$('go').onclick=()=>{if(S.bal>=5)run=!run;ui()};
+$('go').onclick=()=>{if(S.bal>=S.start/10)run=!run;ui()};
+$('cap').onchange=ui;
 $('rst').onclick=()=>{S=fresh();pos=null;sel=null;run=true;step='Osserva';if(T)S.btc0=T[0].p;save();ui()};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.bal>=0&&Array.isArray(o.tr)&&Array.isArray(o.eq)){S=o;if(o.pos&&N[o.pos.i])pos=o.pos}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.bal>=0&&Array.isArray(o.tr)&&Array.isArray(o.eq)){S=o;S.start=o.start>0?o.start:50;if(o.pos&&N[o.pos.i])pos=o.pos}}catch(e){}
 if(!S)S=fresh();
 S.tr.forEach(t=>t.b=0);
 // Phantom: solo indirizzo pubblico e saldo. Nessuna connessione al portafoglio, nessuna firma, nessuna chiave.
