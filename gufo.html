@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <style>.ph{grid-column:1/-1}.ph form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ph input{flex:3 1 220px;min-height:44px;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--mut);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}.ph button{flex:1 1 110px;background:var(--soft)}#sol{font-size:26px;font-weight:750;line-height:1.2}</style>
 <section class="ph"><h2>Il mio Phantom, sola lettura</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
 <form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
-<p id="sol"></p><p id="pm" role="status"></p></section>
+<p id="sol"></p><p id="nf"></p><p id="pm" role="status"></p></section>
 <p class="mut note">Il gufo guarda trenta criptovalute. DOGE, SHIB, PEPE, BONK, WIF e FLOKI sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
 </main>
 <script>{
@@ -178,15 +178,20 @@ S.tr.forEach(t=>t.b=0);
 const PK='gufo-borsa-indirizzo',RPC=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];let adr='',sol=null,ask=0;
 const say=(t,c='')=>{$('pm').textContent=t;$('pm').className=c};
 const showSol=()=>{$('sol').textContent=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL'+(T&&T[2].p?`, circa ${f(sol*T[2].p)} $`:'')};
-async function rpc(u,a){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getBalance',params:[a]})}),d=await x.json();if(!Number.isFinite(d.result?.value))throw Error('dati');return d.result.value/1e9}finally{clearTimeout(k)}}
+async function rpc(u,method,params){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),d=await x.json();if(d.result?.value==null)throw Error('dati');return d.result.value}finally{clearTimeout(k)}}
+// Collezionabili: solo il numero (quantità 1, zero decimali). Niente nomi, immagini o link, che possono essere truffe
+const PROG=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+async function nfts(a,n){for(const u of RPC){try{let q=0;for(const programId of PROG){const v=await rpc(u,'getTokenAccountsByOwner',[a,{programId},{encoding:'jsonParsed'}]);q+=v.filter(x=>{const t=x.account.data.parsed.info.tokenAmount;return t.decimals===0&&t.amount==='1'}).length}
+  if(n===ask)$('nf').textContent=`Collezionabili: ${q}. Quelli compressi non si contano, guardali in Phantom.`;return}catch(e){if(n!==ask)return}}
+ $('nf').textContent='Collezionabili: numero non disponibile.'}
 async function wallet(){if(!adr)return;const a=adr,n=++ask;say('Leggo il saldo…');
- for(const u of RPC){try{const v=await rpc(u,a);if(n!==ask)return;sol=v;showSol();say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Conta solo i SOL, non gli altri token né i collezionabili.','mut');return}catch(e){if(n!==ask)return}}
- sol=null;showSol();say('Saldo non raggiungibile. Riprova tra poco.','dn')}
+ for(const u of RPC){try{const v=await rpc(u,'getBalance',[a]);if(!Number.isFinite(v))throw Error('dati');if(n!==ask)return;sol=v/1e9;showSol();nfts(a,n);say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Il valore conta solo i SOL, non gli altri token.','mut');return}catch(e){if(n!==ask)return}}
+ sol=null;showSol();$('nf').textContent='';say('Saldo non raggiungibile. Riprova tra poco.','dn')}
 $('pf').onsubmit=e=>{e.preventDefault();const v=$('adr').value.trim();
  if(/\s/.test(v)||v.length>60||v[0]=='['){$('adr').value='';say('Fermo: sembrano parole di recupero o una chiave privata. Le ho cancellate e non le ho inviate. Serve solo l’indirizzo pubblico.','dn');return}
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)){say('Non sembra un indirizzo Solana. In Phantom tocca Ricevi, poi copia quello di Solana.','dn');return}
- adr=v;sol=null;showSol();try{localStorage.setItem(PK,v)}catch(e){}wallet()};
-$('off').onclick=()=>{ask++;adr='';sol=null;$('adr').value='';showSol();say('Scollegato: indirizzo cancellato da questo telefono.');try{localStorage.removeItem(PK)}catch(e){}};
+ adr=v;sol=null;showSol();$('nf').textContent='';try{localStorage.setItem(PK,v)}catch(e){}wallet()};
+$('off').onclick=()=>{ask++;adr='';sol=null;$('nf').textContent='';$('adr').value='';showSol();say('Scollegato: indirizzo cancellato da questo telefono.');try{localStorage.removeItem(PK)}catch(e){}};
 try{adr=localStorage.getItem(PK)||''}catch(e){}
 if(adr){$('adr').value=adr;wallet()}
 setInterval(()=>{if(!document.hidden)wallet()},120000);
