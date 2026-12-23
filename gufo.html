@@ -24,43 +24,50 @@ h1{font-size:24px;line-height:1.1;margin:0}
 .sim{color:var(--sim);font-weight:650;font-size:15px}
 .st{font-size:15px;text-align:right}
 </style>
-<header><div><h1>Gufo Borsa</h1><p class="sim">Prezzi veri, soldi finti</p><p class="mut" id="net">Cerco i prezzi…</p></div>
-<div class="st"><div id="bal">10,00 €</div><div id="stat"></div></div></header>
+<header><div><h1>Gufo Borsa</h1><p class="sim game">Prezzi veri, soldi finti</p><p class="up real" style="font-size:15px;font-weight:650">Soldi veri, sola lettura</p><p class="mut" id="net">Cerco i prezzi…</p></div>
+<div class="st game"><div id="bal">10,00 €</div><div id="stat"></div></div></header>
+<style>.tabs{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:14px;padding:5px}.tabs button{background:none}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}[data-tab=real] .game,[data-tab=game] .real{display:none!important}</style>
+<nav class="tabs" aria-label="Schede"><button id="t1">Soldi veri</button><button id="t2">Gioco</button></nav>
 <style>
 .city{padding:0;overflow:hidden;position:relative}
 canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-y}
 #info{position:absolute;left:14px;right:14px;bottom:12px;font-size:14px;background:var(--soft);border-radius:10px;padding:8px 12px}
 </style>
-<section class="city"><canvas id="cv" role="img" aria-label="Città che cresce: un palazzo per ogni operazione"></canvas><p id="info" aria-live="off"></p></section>
+<section class="city game"><canvas id="cv" role="img" aria-label="Città che cresce: un palazzo per ogni operazione"></canvas><p id="info" aria-live="off"></p></section>
 <style>.ctl{display:flex;flex-wrap:wrap;gap:8px}.ctl>*{flex:1 1 140px}#go{background:var(--ink);color:var(--card)}</style>
-<div class="ctl"><button id="go">Pausa</button>
+<div class="ctl game"><button id="go">Pausa</button>
 <select id="lev" aria-label="Rischio"><option value="1">Prudente, leva 1</option><option value="3" selected>Medio, leva 3</option><option value="10">Spericolato, leva 10</option></select>
 <select id="cap" aria-label="Soldi finti di partenza"><option value="10" selected>Parti con 10 € finti</option><option value="20">Parti con 20 € finti</option><option value="50">Parti con 50 € finti</option><option value="100">Parti con 100 € finti</option></select><button id="rst">Ricomincia da 10 €</button></div>
-<style>.ph{grid-column:1/-1}.ph form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ph input{flex:3 1 220px;min-height:44px;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--mut);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}.ph button{flex:1 1 110px;background:var(--soft)}#sol{font-size:38px;font-weight:800;line-height:1.1}#sq{margin:4px 0}</style>
-<section class="ph"><h2>Soldi veri nel mio Phantom</h2><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
-<form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button><button type="button" id="off">Scollega</button></form>
-<p id="sol"></p><p id="sq"></p><p id="pm" role="status"></p></section>
+<style>.ph{grid-column:1/-1}.ph form,.ph .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.ph input{flex:3 1 220px;min-height:44px;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--mut);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}.ph button,.ph select{flex:1 1 110px;background:var(--soft)}#sol{font-size:46px;font-weight:800;line-height:1.1}#sq{margin:4px 0 8px}#tw{height:380px;touch-action:auto}#gt{font-size:18px;font-weight:650;margin:8px 0}[hidden]{display:none!important}</style>
+<section class="ph real"><h2>Nel mio Phantom</h2><p id="sol"></p><p id="sq"></p>
+<div id="ask"><p class="mut">Incolla l’indirizzo pubblico Solana, quello che usi per ricevere. Il gufo vede il saldo ma non può spenderlo. Non scrivere mai qui le parole di recupero o la chiave privata.</p>
+<form id="pf"><input id="adr" aria-label="Indirizzo pubblico Solana" placeholder="Indirizzo pubblico" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Mostra saldo</button></form></div>
+<div class="row" id="con" hidden><button type="button" id="ref">Aggiorna</button><button type="button" id="off">Cambia conto</button></div>
+<p id="pm" role="status" style="margin-top:8px"></p></section>
+<section class="ph real"><h2>Il grattacielo dei risparmi</h2><canvas id="tw" role="img" aria-label="Grattacielo che cresce con i risparmi"></canvas><p id="gt"></p>
+<select id="goal" aria-label="Obiettivo di risparmio" style="width:100%"><option value="20">Obiettivo 20 €</option><option value="50" selected>Obiettivo 50 €</option><option value="100">Obiettivo 100 €</option><option value="200">Obiettivo 200 €</option><option value="500">Obiettivo 500 €</option></select>
+<p id="since" style="margin-top:10px"></p><p class="mut" style="margin-top:8px">Ogni piano vale un ventesimo dell’obiettivo. Se il prezzo di SOL scende, il grattacielo si abbassa. Qui si guarda soltanto: per aggiungere o vendere SOL si usa Phantom o una piattaforma autorizzata, mai un link ricevuto da altri.</p></section>
 <style>
 #map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:4px;grid-auto-flow:dense}
 #map div{border-radius:8px;padding:7px 8px;color:#fff;font-size:13px;line-height:1.3;overflow:hidden}
 #map b{display:block;font-size:15px}#map .w{grid-column:span 2}#map .b{grid-row:span 2}#map .on{box-shadow:inset 0 0 0 3px #fff}
 </style>
-<section><h2>Prezzi veri, ultime 24 ore</h2><div id="map"></div></section>
+<section class="game"><h2>Prezzi veri, ultime 24 ore</h2><div id="map"></div></section>
 <style>#eq{display:block;width:100%;height:130px}</style>
-<section><h2 id="eqh">Saldo</h2><svg id="eq" role="img" aria-label="Andamento del saldo"></svg><p class="mut" id="rng"></p><p id="btc" style="margin-top:8px;font-size:15px"></p></section>
+<section class="game"><h2 id="eqh">Saldo</h2><svg id="eq" role="img" aria-label="Andamento del saldo"></svg><p class="mut" id="rng"></p><p id="btc" style="margin-top:8px;font-size:15px"></p></section>
 <style>
 #pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
 #pipe div{background:var(--soft);border-radius:10px;padding:10px 4px;min-height:66px}
 #pipe b{display:block;font-size:15px;margin-top:4px}#pipe .a{background:light-dark(#1f7a40,#23693c);color:#fff}
 </style>
-<section><h2>Cosa sta facendo il gufo</h2><div id="pipe"></div></section>
+<section class="game"><h2>Cosa sta facendo il gufo</h2><div id="pipe"></div></section>
 <style>#log{list-style:none;margin:0;padding:0;font-size:14px}#log li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--soft)}</style>
-<section><h2>Ultime operazioni</h2><ol id="log"></ol></section>
+<section class="game"><h2>Ultime operazioni</h2><ol id="log"></ol></section>
 <style>.bt{grid-column:1/-1}.bt button{background:var(--ink);color:var(--card);margin:10px 0;width:100%}#bs{display:block;width:100%;height:130px}#bs:empty{display:none}#br{list-style:none;margin:8px 0 0;padding:0}#br li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--soft)}#bv{margin-top:8px;font-weight:650}</style>
-<section class="bt"><h2>Prova sul passato</h2><p class="mut">Rifà le operazioni del gufo sui prezzi veri degli ultimi 7 giorni, minuto per minuto, con il rischio e la cifra scelti sopra. Usa 10 crypto per non consumare troppi dati: scarica alcuni megabyte, meglio con il Wi-Fi. Non tocca la partita in corso.</p>
+<section class="bt game"><h2>Prova sul passato</h2><p class="mut">Rifà le operazioni del gufo sui prezzi veri degli ultimi 7 giorni, minuto per minuto, con il rischio e la cifra scelti sopra. Usa 10 crypto per non consumare troppi dati: scarica alcuni megabyte, meglio con il Wi-Fi. Non tocca la partita in corso.</p>
 <button id="bb">Prova gli ultimi 7 giorni</button><button id="fast" hidden>Guarda la città crescere veloce</button><p id="bm" class="mut" role="status"></p><svg id="bs" role="img" aria-label="Saldo nella prova sul passato"></svg><ul id="br"></ul><p id="bv"></p></section>
 
-<p class="mut note">Il gufo guarda trenta criptovalute. DOGE, SHIB, PEPE, BONK, WIF e FLOKI sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
+<p class="mut note game">Il gufo guarda trenta criptovalute. DOGE, SHIB, PEPE, BONK, WIF e FLOKI sono meme: si muovono di più e possono crollare in fretta. Ne compra una, per finta, quando scende molto sotto la media degli ultimi 40 minuti. La rivende a +1,2%, a −1,1% o dopo 3 ore. Ogni operazione paga lo 0,2% di commissioni, moltiplicato per la leva. Lavora solo mentre la pagina è aperta: se la chiudi con un acquisto in corso, lo ricontrolla quando torni, e la perdita può superare l’1,1%. I conti usano prezzi in dollari e ignorano il cambio. Anche un buon risultato qui non garantisce nulla con soldi veri.</p>
 </main>
 <script>{
 const $=i=>document.getElementById(i),N=['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','LINK','AVAX','DOT','SHIB','PEPE','BONK','WIF',
@@ -141,14 +148,14 @@ function box(x,y,u,h,col,al){const v=u/2,k=u*.82,m=v*.82;
  poly([[x+k,y],[x,y+m],[x,y+m-h],[x+k,y-h]],col+'66',col);
  poly([[x-k,y-h],[x,y+m-h],[x+k,y-h],[x,y-m-h]],col+'99',col);
  c.globalAlpha=.55;c.beginPath();for(let q=y-6;q>y-h+4;q-=9){c.moveTo(x-k*.75,q+m*.25);c.lineTo(x-k*.25,q+m*.75);c.moveTo(x+k*.75,q+m*.25);c.lineTo(x+k*.25,q+m*.75)}c.stroke();c.globalAlpha=1}
-function owl(x,y,s,now){c.save();c.translate(x,y);c.scale(s,s);
+function owl(x,y,s,now,c=cv.getContext('2d')){const poly=(p,k)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.fillStyle=k;c.fill()};c.save();c.translate(x,y);c.scale(s,s);
  const el=(a,b,r,q,k)=>{c.fillStyle=k;c.beginPath();c.ellipse(a,b,r,q,0,0,7);c.fill()};
  poly([[-25,-12],[-23,-36],[-6,-24]],'#6b4a35');poly([[25,-12],[23,-36],[6,-24]],'#6b4a35');
  el(0,4,28,31,'#8a6147');el(-25,8,8,19,'#6b4a35');el(25,8,8,19,'#6b4a35');el(0,15,17,17,'#ecd3b0');
  const bl=!calm&&now%3800<130?.1:1;for(const e of[-11,11]){el(e,-6,11,11,'#fff');el(e+(pos?1:0),-4,5.5,5.5*bl,'#1a1a1a');if(bl==1)el(e+2,-7,1.8,1.8,'#fff')}
  poly([[-4,2],[4,2],[0,10]],'#f0932b');
  c.fillStyle='#ffd23e';c.beginPath();c.arc(0,-19,19,Math.PI,0);c.fill();c.fillRect(-24,-20,48,5);c.fillStyle='#e0ad12';c.fillRect(-3,-38,6,18);c.restore()}
-function draw(now){const D=V||S,P=V?null:pos;
+function draw(now){if(!W)return;const D=V||S,P=V?null:pos;
  const st=getComputedStyle(cv),ink=st.color;c.clearRect(0,0,W,H);c.lineWidth=1;hit=[];
  const cells=Math.min(MAX,D.tr.length+(P?1:0)),R=cells<16?5:cells<49?7.5:10,u=Math.min(W/(R*1.75),H/(R*1.35)),cx=W/2,cy=H*.57,
  at=([a,b])=>[cx+(a-b)*u*.95,cy+(a+b)*u*.475];
@@ -179,24 +186,36 @@ S.tr.forEach(t=>t.b=0);
 const PK='gufo-borsa-indirizzo',RPC=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];let adr='',sol=null,ask=0;
 const say=(t,c='')=>{$('pm').textContent=t;$('pm').className=c};
 let eur=null;
-const showSol=()=>{const q=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL';
+const cash=()=>sol!=null&&eur?sol*eur.p:null,GK='gufo-borsa-obiettivo',MK='gufo-borsa-inizio';
+// Punto di partenza: serve a separare i SOL aggiunti dall'effetto del prezzo
+let base=null;function mark(){if(sol==null||!eur)return;if(!base||base.a!==adr){base={a:adr,sol,p:eur.p,d:Date.now()};try{localStorage.setItem(MK,JSON.stringify(base))}catch(e){}}}
+try{const b=JSON.parse(localStorage.getItem(MK));if(b&&b.a&&b.sol>=0&&b.p>0&&b.d>0)base=b}catch(e){}
+try{const g=localStorage.getItem(GK);if([...$('goal').options].some(o=>o.value===g))$('goal').value=g}catch(e){}
+$('goal').onchange=()=>{try{localStorage.setItem(GK,$('goal').value)}catch(e){}save2()};
+function save2(){const m=cash(),g=+$('goal').value;$('ask').hidden=!!adr;$('con').hidden=!adr;
+ $('gt').textContent=m==null?(adr?'Aspetto il saldo in euro…':'Collega il tuo indirizzo per iniziare a costruire.'):m>=g?`Obiettivo raggiunto: ${f(m)} € su ${g} €.`:`Sei al ${Math.floor(m/g*100)}%: mancano ${f(g-m)} €.`;
+ if(m==null||!base||base.a!==adr){$('since').textContent='';return}
+ const add=sol-base.sol;$('since').textContent=`Dal ${new Date(base.d).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}: ${sg(m-base.sol*base.p)} € in tutto, di cui ${sg(add*eur.p)} € per SOL entrati o usciti e ${sg(base.sol*(eur.p-base.p))} € per il prezzo.`}
+const showSol=()=>{save2();const q=sol==null?'':sol.toLocaleString('it-IT',{maximumFractionDigits:5})+' SOL';
  $('sol').textContent=sol==null?'':eur?f(sol*eur.p)+' €':T&&T[2].p?`circa ${f(sol*T[2].p)} $`:q;
  if(sol==null||!eur){$('sq').textContent=q;return}const c=(eur.p/eur.o-1)*100;
  $('sq').innerHTML=`${q}. Prezzo di SOL nelle ultime 24 ore: <b class="${c>=0?'up':'dn'}">${sg(c)}%</b>, cioè ${sg(sol*(eur.p-eur.o))} € su questa quantità.`};
 // Prezzo di SOL direttamente in euro, con una seconda fonte di riserva
 async function euro(n){let x=null;try{const o=await get(B+'ticker/24hr?type=MINI&symbol=SOLEUR');x={p:+o.lastPrice,o:+o.openPrice}}catch(e){}
  if(!x||!good([x.p,x.o]))try{const o=await get(K+'SOL-EUR/stats');x={p:+o.last,o:+o.open}}catch(e){x=null}
- if(n===ask){eur=x&&good([x.p,x.o])?x:null;showSol()}}
+ if(n===ask){eur=x&&good([x.p,x.o])?x:null;mark();showSol()}}
 async function rpc(u,method,params){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const x=await fetch(u,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),d=await x.json();if(d.result?.value==null)throw Error('dati');return d.result.value}finally{clearTimeout(k)}}
 async function wallet(){if(!adr)return;const a=adr,n=++ask;if(sol==null)say('Leggo il saldo…');
- for(const u of RPC){try{const v=await rpc(u,'getBalance',[a]);if(!Number.isFinite(v))throw Error('dati');if(n!==ask)return;sol=v/1e9;showSol();euro(n);say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Il valore conta solo i SOL, non gli altri token.','mut');return}catch(e){if(n!==ask)return}}
+ for(const u of RPC){try{const v=await rpc(u,'getBalance',[a]);if(!Number.isFinite(v))throw Error('dati');if(n!==ask)return;sol=v/1e9;showSol();euro(n);$('pm').className='';say('Letto alle '+new Date().toLocaleTimeString('it-IT')+'. Il valore conta solo i SOL, non gli altri token.','mut');return}catch(e){if(n!==ask)return}}
  sol=null;showSol();say('Saldo non raggiungibile. Riprova tra poco.','dn')}
 $('pf').onsubmit=e=>{e.preventDefault();const v=$('adr').value.trim();
  if(/\s/.test(v)||v.length>60||v[0]=='['){$('adr').value='';say('Fermo: sembrano parole di recupero o una chiave privata. Le ho cancellate e non le ho inviate. Serve solo l’indirizzo pubblico.','dn');return}
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)){say('Non sembra un indirizzo Solana. In Phantom tocca Ricevi, poi copia quello di Solana.','dn');return}
- adr=v;sol=null;showSol();try{localStorage.setItem(PK,v)}catch(e){}wallet()};
+ adr=v;sol=null;eur=null;showSol();try{localStorage.setItem(PK,v)}catch(e){}wallet()};
+$('ref').onclick=()=>{say('Leggo il saldo…');wallet()};
 $('off').onclick=()=>{ask++;adr='';sol=null;$('adr').value='';showSol();say('Scollegato: indirizzo cancellato da questo telefono.');try{localStorage.removeItem(PK)}catch(e){}};
 try{adr=localStorage.getItem(PK)||''}catch(e){}
+save2();
 if(adr){$('adr').value=adr;wallet()}
 setInterval(()=>{if(!document.hidden)wallet()},30000);
 // Prova sul passato: chiusure di un minuto, una posizione alla volta, stesse regole del vivo
@@ -230,7 +249,22 @@ $('fast').onclick=()=>{if(!film||V)return;const all=film.tr,step=calm?0:Math.max
  const next=()=>{if(V.n<all.length){const add=calm?all.slice():[all[V.n]];for(const t of add){V.tr.push({...t,b:performance.now()});V.n++;V.bal=t.bal}if(V.tr.length>MAX)V.tr=V.tr.slice(-MAX);ui();setTimeout(next,step)}
   else setTimeout(()=>{V=null;$('fast').disabled=false;ui()},6000)};next()};
 let u2=0;
-function loop(now){if(now-u2>1000){u2=now;ui();showSol()}draw(now);requestAnimationFrame(loop)}
+const tw=$('tw'),tc=tw.getContext('2d');let tW=0,tH=0,lift=0;
+const ts=()=>{const d=Math.min(2,devicePixelRatio||1);tW=tw.clientWidth;tH=tw.clientHeight;tw.width=tW*d;tw.height=tH*d;tc.setTransform(d,0,0,d,0,0)};const ro2=new ResizeObserver(ts);ro2.observe(tw);
+function tower(now){if(!tW)return;const m=cash()||0,g=+$('goal').value,want=Math.min(20,m/g*20);lift=calm?want:lift+(want-lift)*.05;
+ const ink=getComputedStyle(tw).color,F=13,B=tH-26,w=Math.min(150,tW*.42),x=tW/2-w/2;tc.clearRect(0,0,tW,tH);
+ tc.fillStyle='#8b8f9433';tc.fillRect(0,B,tW,26);
+ for(const[a,b,h]of[[.02,.12,90],[.15,.1,150],[.75,.1,120],[.87,.11,70]]){tc.fillStyle='#8b8f9422';tc.fillRect(tW*a,B-h,tW*b,h)}
+ tc.strokeStyle='#8b8f94';tc.setLineDash([4,5]);tc.strokeRect(x,B-20*F,w,20*F);tc.setLineDash([]);
+ tc.fillStyle=ink;tc.font='650 14px system-ui';tc.textAlign='left';
+ for(const q of[5,10,15,20]){tc.globalAlpha=.75;tc.fillText((g*q/20).toLocaleString('it-IT')+' €',x+w+10,B-q*F+5);tc.globalAlpha=1}
+ const h=lift*F;tc.fillStyle='#2f7d57';tc.fillRect(x,B-h,w*.7,h);tc.fillStyle='#235f42';tc.fillRect(x+w*.7,B-h,w*.3,h);
+ for(let i=0;i<Math.floor(lift);i++)for(let k=0;k<6;k++){tc.fillStyle=(i*7+k*5)%9<6?'#ffd97a':'#183f2d';tc.fillRect(x+w*(.06+k*.155),B-(i+1)*F+3,w*.09,7)}
+ owl(tW/2,B-h-24+(calm?0:Math.sin(now/600)*2),.72,now,tc)}
+const tab=n=>{document.body.dataset.tab=n;$('t1').setAttribute('aria-pressed',n=='real');$('t2').setAttribute('aria-pressed',n=='game');try{localStorage.setItem('gufo-borsa-scheda',n)}catch(e){}};
+$('t1').onclick=()=>tab('real');$('t2').onclick=()=>{tab('game');ui()};
+{let n='real';try{n=localStorage.getItem('gufo-borsa-scheda')=='game'?'game':'real'}catch(e){}tab(n)}
+function loop(now){tower(now);if(now-u2>1000){u2=now;ui();showSol()}draw(now);requestAnimationFrame(loop)}
 const again=()=>{poll().finally(()=>setTimeout(again,bad?8000:SRC[src].ms))};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 ui();again();requestAnimationFrame(loop);
