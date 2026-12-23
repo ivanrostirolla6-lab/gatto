@@ -25,7 +25,7 @@ h1{font-size:24px;line-height:1.1;margin:0}
 .st{font-size:15px;text-align:right}
 </style>
 <header><div><h1>Gufo Borsa</h1><p class="sim">Prezzi veri, soldi finti</p><p class="mut" id="net">Cerco i prezzi…</p></div>
-<div class="st"><div id="bal">50,00 €</div><div id="stat"></div></div></header>
+<div class="st"><div id="bal">10,00 €</div><div id="stat"></div></div></header>
 <style>
 .city{padding:0;overflow:hidden;position:relative}
 canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-y}
@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:clamp(340px,52vh,560px);touch-action:pan-
 <style>.ctl{display:flex;flex-wrap:wrap;gap:8px}.ctl>*{flex:1 1 140px}#go{background:var(--ink);color:var(--card)}</style>
 <div class="ctl"><button id="go">Pausa</button>
 <select id="lev" aria-label="Rischio"><option value="1">Prudente, leva 1</option><option value="3" selected>Medio, leva 3</option><option value="10">Spericolato, leva 10</option></select>
-<select id="cap" aria-label="Soldi finti di partenza"><option value="10" selected>Parti con 10 € finti</option><option value="50">Parti con 50 € finti</option></select><button id="rst">Ricomincia da 10 €</button></div>
+<select id="cap" aria-label="Soldi finti di partenza"><option value="10" selected>Parti con 10 € finti</option><option value="20">Parti con 20 € finti</option><option value="50">Parti con 50 € finti</option><option value="100">Parti con 100 € finti</option></select><button id="rst">Ricomincia da 10 €</button></div>
 <style>
 #map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:4px;grid-auto-flow:dense}
 #map div{border-radius:8px;padding:7px 8px;color:#fff;font-size:13px;line-height:1.3;overflow:hidden}
@@ -156,9 +156,11 @@ function draw(now){
  owl(ox,oy,1,now)}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,d=40;for(const h of hit){const q=Math.hypot(h[0]-x,h[1]-y);if(q<d){d=q;b=h[2]}}sel=b;ui()});
 $('go').onclick=()=>{if(S.bal>=S.start/10)run=!run;ui()};
-$('cap').onchange=ui;
-$('rst').onclick=()=>{S=fresh();pos=null;sel=null;run=true;step='Osserva';if(T)S.btc0=T[0].p;save();ui()};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.bal>=0&&Array.isArray(o.tr)&&Array.isArray(o.eq)){S=o;S.start=o.start>0?o.start:50;if(o.pos&&N[o.pos.i])pos=o.pos}}catch(e){}
+const restart=()=>{S=fresh();pos=null;sel=null;run=true;step='Osserva';if(T)S.btc0=T[0].p;save();ui()};
+$('rst').onclick=restart;
+// Se non c'è ancora nessuna operazione, la cifra scelta vale subito
+$('cap').onchange=()=>{if(!S.n&&!pos)restart();else ui()};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.bal>=0&&Array.isArray(o.tr)&&Array.isArray(o.eq)){S=o;if(o.pos&&N[o.pos.i])pos=o.pos;if(!o.start&&!o.n&&!pos)S=null;else{S.start=o.start>0?o.start:50;$('cap').value=S.start}}}catch(e){}
 if(!S)S=fresh();
 S.tr.forEach(t=>t.b=0);
 // Phantom: solo indirizzo pubblico e saldo. Nessuna connessione al portafoglio, nessuna firma, nessuna chiave.
