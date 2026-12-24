@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Cicala</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffb469">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cicala">
+<link rel="apple-touch-icon" href="cicala-icona.png">
+<link rel="icon" href="cicala-icona.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--sky:#ffb469;--low:#ff8259;--sun:#fff1bd;--hill:#2c5236;--deep:#17301f;--ink:#1d1c12;--cream:#fff8e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(var(--sky),var(--low));color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+h1,.big{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input{font:inherit}
+input{color:var(--ink)}
+button{color:var(--ink);cursor:pointer;border:0;min-height:46px;border-radius:23px;padding:0 20px;font-weight:700;background:var(--cream);-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.dark{background:var(--ink);color:var(--cream)}
+input{width:100%;min-height:50px;border:0;border-radius:16px;padding:0 16px;background:var(--cream)}
+[hidden]{display:none!important}
+#scene{position:fixed;inset:auto 0 0 0;width:100%;height:46%;z-index:0}
+main{position:relative;z-index:1;height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--cream);padding:14px 18px;border-radius:16px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#enter{overflow-y:auto}
+#enter h1{font-size:clamp(56px,18vw,84px);margin:6vh 0 4vh}
+#enter label{display:block;font-weight:700;margin:14px 0 6px}
+#enter .row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+#enter .row button{flex:1 1 150px;min-height:52px}
+
+#square header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#square h1{font-size:34px}
+#online{margin-top:16px;font-weight:600;overflow-wrap:anywhere}
+.sunbox{flex:1;display:grid;place-items:center;position:relative}
+#go{width:min(58vw,34vh,250px);height:min(58vw,34vh,250px);min-height:150px;min-width:150px;border-radius:50%;padding:0;background:var(--sun);font:800 clamp(30px,8vw,40px)/1 Gabarito,sans-serif;box-shadow:0 0 0 18px #fff1bd55,0 0 0 40px #fff1bd2b;transition:transform .15s}
+#go:active{transform:scale(.96)}
+.modes{display:flex;background:var(--deep);padding:5px;border-radius:30px;margin-bottom:12px}
+.modes button{flex:1;background:none;color:var(--cream)}
+.modes button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#invite{width:100%;min-height:52px}
+
+main#talk{padding:0;max-width:none;background:var(--deep);color:var(--cream)}
+#stage{position:relative;flex:1 1 52%;background:#0f2115;overflow:hidden}
+#talk.text #stage{flex:0 0 auto;height:calc(74px + env(safe-area-inset-top))}
+#talk.wait #stage{flex:1 1 100%;height:auto}
+#talk.wait #log,#talk.wait form{display:none}
+#remote{width:100%;height:100%;object-fit:cover;display:block}
+#talk.text video,#talk.wait #remote{display:none}
+#mine{position:absolute;right:12px;bottom:12px;width:26%;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:#000;border:2px solid var(--cream)}
+#mine.front{transform:scaleX(-1)}
+#who{position:absolute;left:16px;top:calc(14px + env(safe-area-inset-top));font:800 24px/1.1 Gabarito,sans-serif;background:var(--deep);padding:8px 14px;border-radius:16px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#seek{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:56px;text-align:center;padding:20px;pointer-events:none}
+#seek i{width:110px;height:110px;border-radius:50%;background:var(--sun);position:relative}
+#seek i::before,#seek i::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--sun);animation:sing 1.8s infinite ease-out}
+#seek i::after{animation-delay:.9s}
+@keyframes sing{to{transform:scale(2.3);opacity:0}}
+#seek .big{font-size:28px}
+.tools{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
+.tools button{width:46px;padding:0;display:grid;place-items:center}
+.tools button[aria-pressed=true]{background:#ff6b4a}
+.tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#log{flex:1 1 40%;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+#log p{margin:0;max-width:80%;padding:9px 14px;border-radius:18px;background:var(--hill);overflow-wrap:anywhere;align-self:flex-start}
+#log p.me{align-self:flex-end;background:var(--sun);color:var(--ink)}
+#log p.note{align-self:center;background:none;text-align:center;color:#d9e2c4;font-size:15px;max-width:95%}
+#log p.ice{align-self:center;background:var(--low);color:var(--ink);text-align:center;font-weight:700;max-width:92%}
+#talk form{display:flex;gap:8px;padding:0 12px 8px}
+#msg{color:var(--ink);border-radius:25px}
+.bar{display:flex;gap:8px;padding:4px 12px calc(12px + env(safe-area-inset-bottom))}
+.bar button{flex:1;padding:0 8px;min-height:50px;border-radius:25px}
+#next{background:var(--low);color:var(--ink);flex:1.5}
+#stop{background:var(--hill);color:var(--cream)}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path d="M0 210Q150 120 320 190T600 150V400H0Z" fill="#c9623f"/>
+<path d="M0 270Q180 180 360 250T600 230V400H0Z" fill="#2c5236"/>
+<path d="M0 330Q210 260 420 320T600 300V400H0Z" fill="#17301f"/>
+<g fill="#17301f"><path d="M462 320Q470 230 458 150L470 150Q484 230 482 320Z"/><path d="M380 140Q390 96 440 98 470 66 512 92 560 92 562 138 520 156 470 150 420 160 380 140Z"/></g>
+<path d="M392 132Q400 104 442 106 470 78 508 100 480 98 452 118 420 116 392 132Z" fill="#2c5236"/>
+<g transform="translate(456 215) rotate(-8)"><path d="M-3 0Q-20 26-9 52L0 34Z" fill="#ffe2a0"/><path d="M3 0Q20 26 9 52L0 34Z" fill="#fff1bd"/><ellipse cy="10" rx="8" ry="20" fill="#ff8259"/><ellipse cy="-9" rx="11" ry="7" fill="#1d1c12"/><circle cx="-10" cy="-10" r="3.5" fill="#fff1bd"/><circle cx="10" cy="-10" r="3.5" fill="#fff1bd"/></g>
+</svg>
+
+<main id="enter">
+  <h1>Cicala</h1>
+  <form id="fEnter" autocomplete="off">
+    <label for="name">Il tuo nome</label>
+    <input id="name" maxlength="20" required>
+    <label for="key">Chiave del gruppo</label>
+    <input id="key" maxlength="40" required autocapitalize="characters" spellcheck="false">
+    <div class="row"><button class="dark" id="bEnter">Entra</button><button type="button" id="bNew">Crea chiave nuova</button></div>
+  </form>
+</main>
+
+<main id="square" hidden>
+  <header><h1>Cicala</h1><button id="leave">Esci</button></header>
+  <div id="online" role="status">Mi collego…</div>
+  <div class="sunbox"><button id="go">Inizia</button></div>
+  <div class="modes" role="group" aria-label="Tipo di chat"><button id="mVideo" aria-pressed="true">Video</button><button id="mText" aria-pressed="false">Testo</button></div>
+  <button id="invite" class="dark">Invita un amico</button>
+</main>
+
+<main id="talk" class="wait" hidden>
+  <div id="stage">
+    <video id="remote" playsinline autoplay></video>
+    <div id="seek"><i></i><div class="big" id="seekText" role="status">Cerco un amico…</div></div>
+    <div id="who" hidden></div>
+    <video id="mine" class="front" playsinline autoplay muted hidden></video>
+    <div class="tools" id="tools" hidden>
+      <button id="tMic" aria-pressed="false" aria-label="Spegni microfono"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button id="tCam" aria-pressed="false" aria-label="Spegni videocamera"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3v8l-6-3"/></svg></button>
+      <button id="tFlip" aria-label="Gira videocamera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button>
+    </div>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <form id="fMsg" autocomplete="off"><input id="msg" maxlength="1000" placeholder="Scrivi…" aria-label="Messaggio" enterkeyhint="send"><button>Invia</button></form>
+  <div class="bar"><button id="stop">Stop</button><button id="ice" hidden>Domanda</button><button id="next" hidden>Prossimo</button></div>
+</main>
+<div id="toast" role="alert" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PEER_OPTIONS={}; // vuoto = server gratuito di PeerJS, usato solo per far trovare i telefoni
+const QUESTIONS=['Qual è il piatto che sai cucinare meglio?','Mare o montagna, e perché?','Qual è la cosa più buffa successa questa settimana?','Se domani fossi libero, dove andresti?','Che canzone ascolti di nascosto?','Qual è il tuo ricordo d’estate preferito?','Che superpotere inutile vorresti?','Qual è l’ultimo film che ti ha sorpreso?','Che lavoro sognavi da piccolo?','Qual è il regalo più strano che hai ricevuto?','Cosa salveresti dal tuo frigo?','Racconta una cosa che pochi sanno di te.'];
+const store={get(k){try{return localStorage.getItem('cicala.'+k)||''}catch{return ''}},set(k,v){try{localStorage.setItem('cicala.'+k,v)}catch{}}};
+const uid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const clean=(s,n)=>String(s??'').slice(0,n);
+
+let me=null,hubId='',myName='',mode='video',state='out'; // out | idle | seek | paired
+let hub=null,line=null,lineSeen=0,joining=false,retry=0;
+let mate=null,stream=null,facing='user',camWish=0;
+const early=new Map();
+
+let toastT;
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4500)}
+function show(id){for(const m of ['enter','square','talk'])$(m).hidden=m!==id}
+
+/* ---- ingresso ---- */
+function newKey(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(const b of crypto.getRandomValues(new Uint32Array(12)))s+=a[b%a.length];return s.replace(/(.{4})(?=.)/g,'$1-')}
+const normal=k=>k.toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function digest(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')}
+const fromLink=(location.hash.match(/^#k=([\w-]+)/)||[])[1];
+$('name').value=store.get('name');$('key').value=fromLink||store.get('key');
+$('bNew').onclick=()=>{$('key').value=newKey()};
+$('fEnter').onsubmit=async e=>{
+  e.preventDefault();
+  const k=normal($('key').value);myName=$('name').value.trim();
+  if(!myName)return;
+  if(k.length<8)return toast('La chiave deve avere almeno 8 lettere o numeri. Tocca “Crea chiave nuova”.');
+  if(!window.Peer)return toast('Non riesco a caricare il collegamento. Controlla internet e riapri la pagina.');
+  if(!crypto.subtle)return toast('Apri Cicala dal suo indirizzo https, non dal file.');
+  store.set('name',myName);store.set('key',$('key').value.trim());
+  hubId='cicala-'+await digest('cicala|'+k);
+  state='idle';show('square');$('online').textContent='Mi collego…';startMe();
+};
+$('leave').onclick=()=>{state='out';dropLine();if(me){me.destroy();me=null}show('enter')};
+$('invite').onclick=async()=>{
+  const url=location.href.split('#')[0]+'#k='+$('key').value.trim();
+  try{if(navigator.share){await navigator.share({title:'Cicala',text:'Vieni su Cicala',url});return}await navigator.clipboard.writeText(url);toast('Link copiato. Mandalo solo ai tuoi amici: chi ha il link può entrare.')}
+  catch(e){if(e.name!=='AbortError')toast('Dai questa chiave al tuo amico: '+$('key').value)}
+};
+for(const [id,m] of [['mVideo','video'],['mText','text']])$(id).onclick=()=>{mode=m;$('mVideo').setAttribute('aria-pressed',m==='video');$('mText').setAttribute('aria-pressed',m==='text')};
+
+/* ---- il mio collegamento ---- */
+function startMe(){
+  const p=me=new Peer('cic-'+uid(),PEER_OPTIONS);
+  p.on('open',()=>{if(p===me)join()});
+  p.on('connection',c=>{if(p===me)incoming(c)});
+  p.on('call',c=>{if(p===me)incomingCall(c)});
+  p.on('disconnected',()=>setTimeout(()=>{if(p===me&&!p.destroyed&&p.disconnected)p.reconnect()},1500));
+  p.on('error',e=>{
+    if(p!==me)return;
+    if(e.type==='peer-unavailable'){if(!hub&&!(line&&line.open))again()}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){if(!hub&&state==='idle')$('online').textContent='Collegamento assente, riprovo…'}
+    if(p.destroyed)setTimeout(()=>{if(p===me&&state!=='out')startMe()},3000);
+  });
+}
+
+/* ---- la piazza: il primo che arriva fa da punto d'incontro, se esce tocca a un altro ---- */
+function join(){
+  if(joining||hub||(line&&line.open)||state==='out'||!me)return;
+  joining=true;
+  const owner=me,h=new Peer(hubId,PEER_OPTIONS);
+  const giveUp=setTimeout(()=>{h.destroy();if(joining)again()},9000);
+  h.on('open',()=>{clearTimeout(giveUp);if(owner!==me||state==='out'){h.destroy();joining=false;return}joining=false;retry=0;openHub(h);hello()});
+  h.on('error',e=>{
+    clearTimeout(giveUp);
+    if(hub&&hub.peer===h)return;
+    h.destroy();if(owner!==me)return;
+    if(e.type==='unavailable-id')callHub();else again();
+  });
+}
+function callHub(){
+  const c=me.connect(hubId,{reliable:true});
+  if(!c)return again();
+  const t=setTimeout(()=>{if(!c.open){c.close();if(joining)again()}},8000);
+  c.on('open',()=>{clearTimeout(t);joining=false;retry=0;line=c;lineSeen=Date.now();hello()});
+  c.on('data',d=>{lineSeen=Date.now();fromHub(d)});
+  c.on('close',()=>{if(line===c){line=null;again()}});
+}
+let againT;
+function again(){joining=false;if(state==='out')return;clearTimeout(againT);retry=Math.min(retry+1,6);againT=setTimeout(()=>{if(me&&me.disconnected&&!me.destroyed)me.reconnect();join()},300+Math.random()*900*retry)}
+function dropLine(){clearTimeout(againT);joining=false;if(hub){const h=hub;hub=null;clearInterval(h.timer);h.peer.destroy()}if(line){const c=line;line=null;c.close()}}
+function toHub(d){if(hub)hub.take(me.id,d);else if(line&&line.open)line.send(d)}
+function hello(){toHub({t:'hello',name:myName});if(state==='seek')toHub({t:'seek',mode})}
+
+function openHub(peer){
+  const all=new Map(),H=hub={peer,take,timer:0};
+  all.set(me.id,{send:fromHub,name:myName,seek:0,seen:Infinity,last:''});
+  function tell(){const names=[...all.values()].map(m=>m.name).filter(Boolean).slice(0,30);for(const m of all.values())m.send({t:'who',names})}
+  function take(id,d){
+    const m=all.get(id);if(!m||!d)return;
+    if(m.seen!==Infinity)m.seen=Date.now();
+    if(d.t==='hello'){m.name=clean(d.name,20);tell()}
+    if(d.t==='seek'){m.seek=Date.now();m.mode=d.mode==='text'?'text':'video';match()}
+    if(d.t==='rest')m.seek=0;
+    if(d.t==='ping')m.send({t:'pong'});
+  }
+  function match(){
+    const w=[...all].filter(([,m])=>m.seek).sort(()=>Math.random()-.5);
+    for(let i=0;i<w.length;i++)for(let j=i+1;j<w.length;j++){
+      const [a,A]=w[i],[b,B]=w[j];
+      if(!A.seek||!B.seek||A.mode!==B.mode)continue;
+      // non ridare subito la stessa persona, a meno che non ci sia nessun altro
+      if((A.last===b||B.last===a)&&Date.now()-Math.max(A.seek,B.seek)<4000)continue;
+      const token=uid();A.seek=B.seek=0;A.last=b;B.last=a;
+      A.send({t:'match',id:b,name:B.name,token,call:true});B.send({t:'match',id:a,name:A.name,token,call:false});
+    }
+  }
+  peer.on('connection',c=>{
+    c.on('open',()=>{all.set(c.peer,{send:d=>{if(c.open)c.send(d)},name:'',seek:0,seen:Date.now(),last:'',conn:c})});
+    c.on('data',d=>take(c.peer,d));
+    c.on('close',()=>{if(all.get(c.peer)?.conn===c){all.delete(c.peer);tell()}});
+  });
+  peer.on('disconnected',()=>{if(hub===H&&!peer.destroyed)setTimeout(()=>{if(hub===H&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1000)});
+  peer.on('close',()=>{if(hub===H){clearInterval(H.timer);hub=null;again()}});
+  H.timer=setInterval(()=>{let gone=false;for(const [id,m] of all)if(Date.now()-m.seen>20000){all.delete(id);m.conn?.close();gone=true}if(gone)tell();match()},1500);
+}
+function fromHub(d){
+  if(!d)return;
+  if(d.t==='who'&&Array.isArray(d.names)){
+    const n=d.names.map(x=>clean(x,20)),i=n.indexOf(myName);if(i>=0)n.splice(i,1);
+    $('online').textContent=n.length?(n.length===1?'1 amico online: ':n.length+' amici online: ')+n.join(', '):'Per ora ci sei solo tu. Invita un amico!';
+  }
+  if(d.t==='match'&&state==='seek')pair(d);
+}
+setInterval(()=>{if(line){if(Date.now()-lineSeen>20000){const c=line;line=null;c.close();again()}else toHub({t:'ping'})}},5000);
+
+/* ---- coppia ---- */
+function pair(d){
+  const M=mate={id:String(d.id),name:clean(d.name,20)||'Amico',token:d.token,conn:null,call:null,up:false};
+  state='paired';$('seekText').textContent='Trovato! Mi collego…';
+  M.timer=setTimeout(()=>{if(mate===M&&!M.up)unpair(true)},15000);
+  if(d.call){
+    const c=me.connect(M.id,{reliable:true,metadata:{token:M.token}});
+    if(!c)return unpair(true);
+    wire(M,c);
+    if(mode==='video'&&stream){const k=me.call(M.id,stream,{metadata:{token:M.token}});if(k)wireCall(M,k)}
+  }else{
+    const e=early.get(M.token);early.delete(M.token);
+    if(e?.conn)wire(M,e.conn);if(e?.call)answer(M,e.call);
+  }
+}
+function hold(token,part){early.set(token,{...early.get(token),...part});setTimeout(()=>early.delete(token),15000)}
+function incoming(c){const k=c.metadata?.token;if(!k)return c.close();if(mate&&k===mate.token&&c.peer===mate.id)wire(mate,c);else hold(k,{conn:c})}
+function incomingCall(c){const k=c.metadata?.token;if(!k)return c.close();if(mate&&k===mate.token&&c.peer===mate.id)answer(mate,c);else hold(k,{call:c})}
+function answer(M,c){if(mode==='video'&&stream&&c.peer===M.id){wireCall(M,c);c.answer(stream)}}
+function wire(M,c){
+  if(c.peer!==M.id)return c.close();
+  M.conn=c;
+  const up=()=>{if(mate!==M||M.up)return;M.up=true;clearTimeout(M.timer);M.seen=Date.now();$('log').replaceChildren();line2('note','Sei con '+M.name+'. Saluta!');$('who').textContent=M.name;paint()};
+  c.on('open',up);if(c.open)up();
+  c.on('data',d=>{
+    if(mate!==M||!d)return;M.seen=Date.now();
+    if(d.t==='msg')line2('',clean(d.x,1000));
+    if(d.t==='ice'&&QUESTIONS[d.n])line2('ice',QUESTIONS[d.n]);
+    if(d.t==='bye')gone(M);
+  });
+  c.on('close',()=>gone(M));
+}
+function wireCall(M,c){M.call=c;c.on('stream',s=>{if(mate===M){$('remote').srcObject=s;$('remote').play().catch(()=>{})}});c.on('error',()=>{})}
+function gone(M){if(mate===M){toast(M.name+' è passato oltre. Ne cerco un altro.');unpair(true)}}
+function unpair(search){
+  const M=mate;mate=null;
+  if(M){clearTimeout(M.timer);if(M.conn?.open)M.conn.send({t:'bye'});setTimeout(()=>{M.call?.close();M.conn?.close()},250)}
+  $('remote').srcObject=null;$('log').replaceChildren();$('msg').value='';
+  if(search)seek();
+}
+setInterval(()=>{if(mate?.up){if(Date.now()-mate.seen>25000)gone(mate);else if(mate.conn.open)mate.conn.send({t:'beat'})}},5000);
+function seek(){state='seek';$('seekText').textContent='Cerco un amico…';paint();toHub({t:'seek',mode})}
+function paint(){
+  const up=!!mate?.up,t=$('talk');
+  t.className=(mode==='text'?'text ':'')+(up?'':'wait');
+  $('seek').hidden=up;$('who').hidden=!up;$('next').hidden=$('ice').hidden=!up;
+  $('mine').hidden=$('tools').hidden=mode!=='video'||!stream;
+}
+
+/* ---- comandi ---- */
+$('go').onclick=async()=>{
+  if(mode==='video'&&!stream){
+    const w=++camWish;$('go').disabled=true;
+    try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640}},audio:{echoCancellation:true}});if(w!==camWish||state!=='idle'){s.getTracks().forEach(t=>t.stop());return}stream=s;$('mine').srcObject=s}
+    catch{toast('Videocamera o microfono non disponibili. Consentili nelle impostazioni, oppure scegli Testo.');return}
+    finally{$('go').disabled=false}
+  }
+  show('talk');seek();
+};
+$('next').onclick=()=>unpair(true);
+function stop(){unpair(false);state='idle';toHub({t:'rest'});camWish++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('mine').srcObject=null;for(const b of ['tMic','tCam'])$(b).setAttribute('aria-pressed',false);show('square')}
+$('stop').onclick=stop;
+$('ice').onclick=()=>{if(!mate?.conn?.open)return;const n=Math.floor(Math.random()*QUESTIONS.length);mate.conn.send({t:'ice',n});line2('ice',QUESTIONS[n])};
+$('fMsg').onsubmit=e=>{e.preventDefault();const x=$('msg').value.trim();if(!x||!mate?.conn?.open)return;mate.conn.send({t:'msg',x});line2('me',x);$('msg').value=''};
+function line2(cls,text){const p=document.createElement('p');p.className=cls;p.textContent=text;$('log').append(p);$('log').scrollTop=1e9}
+function toggle(id,kind,on,off){$(id).onclick=()=>{const t=stream?.getTracks().find(t=>t.kind===kind);if(!t)return;t.enabled=!t.enabled;$(id).setAttribute('aria-pressed',!t.enabled);$(id).setAttribute('aria-label',t.enabled?off:on)}}
+toggle('tMic','audio','Accendi microfono','Spegni microfono');toggle('tCam','video','Accendi videocamera','Spegni videocamera');
+$('tFlip').onclick=async()=>{
+  if(!stream)return;const S=stream,old=S.getVideoTracks()[0],was=old.enabled,want=facing==='user'?'environment':'user';
+  $('tFlip').disabled=true;old.stop();
+  let s;
+  try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:want,width:{ideal:640}}});facing=want}
+  catch{toast('Non riesco a girare la videocamera.');try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}})}catch{}}
+  $('tFlip').disabled=false;if(!s)return;
+  if(stream!==S){s.getTracks().forEach(t=>t.stop());return}
+  const n=s.getVideoTracks()[0];n.enabled=was;S.removeTrack(old);S.addTrack(n);$('mine').srcObject=S;$('mine').classList.toggle('front',facing==='user');
+  mate?.call?.peerConnection?.getSenders().find(x=>x.track?.kind==='video'||x.track===old)?.replaceTrack(n);
+};
+/* sul telefono, uscendo dalla pagina si lascia il posto agli altri */
+const phone=matchMedia('(pointer:coarse)').matches;
+document.addEventListener('visibilitychange',()=>{
+  if(state==='out'||!me)return;
+  if(document.hidden){if(phone)dropLine()}
+  else{if(me.destroyed)startMe();else{if(me.disconnected)me.reconnect();join()}}
+});
+addEventListener('pagehide',()=>{if(mate?.conn?.open)mate.conn.send({t:'bye'});dropLine()});
+}
+</script>
+</body>
+</html>
