@@ -99,8 +99,12 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 #kb button.dn{background:var(--holo);color:var(--on);box-shadow:0 0 18px #19f5ff}#kb .fn{max-width:none;flex-grow:1.5;background:#17336f;font-size:16px}#kb .sp{max-width:none;flex-grow:4.6;font-size:15px;color:#b9d0f5}#kb .lit{background:#19f5ff;color:var(--on)}#kb svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #kb .ac button{height:calc(var(--k)*.8);font-size:19px}#kb .em{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;height:calc(var(--k)*3.8 + 21px);overflow-y:auto;touch-action:pan-y}#kb .em button{max-width:none;background:none;box-shadow:none;font-size:28px;touch-action:pan-y}
 .kbon #write{padding-bottom:8px}
-/* vetro: chat e foto coperte lasciano passare lo sfondo; il testo e la foto toccata restano pieni */
-.glass #log .b:not(.stk){background:rgb(23 51 111/var(--op));box-shadow:inset 0 0 0 1.5px #3f97ff80}.glass #log .my .b:not(.stk){background:linear-gradient(135deg,rgb(25 245 255/var(--op)),rgb(63 151 255/var(--op)) 48%,rgb(106 140 255/var(--op)));box-shadow:inset 0 0 0 1.5px #19f5ffb0}.thin #log .my .b{color:#fff}
+/* vetro: anello, PIN, chat, media, tastiera e finestre lasciano passare lo sfondo; testo, foto toccata e giochi restano pieni */
+.glass{--o2:var(--op);--deep:rgb(11 26 61/var(--op));--key:rgb(23 51 111/var(--op));--lit:rgb(25 245 255/var(--o2));--holo:linear-gradient(135deg,rgb(25 245 255/var(--o2)),rgb(63 151 255/var(--o2)) 48%,rgb(106 140 255/var(--o2)))}.thin{--o2:calc(var(--op)*.8);--on:#fff}
+.glass #log .b:not(.stk){background:var(--key);box-shadow:inset 0 0 0 1.5px #3f97ff80}.glass #log .my .b:not(.stk){background:var(--holo);box-shadow:inset 0 0 0 1.5px #19f5ffb0}
+.glass :is(#gifs button,#kb .fn),.glass#kd :is(input,button:not(.sure,#kok)){background:var(--key)}.glass #kb :is(.ac,div:not(.em)) button:not(.fn,.dn){background:rgb(15 35 82/var(--op))}.glass #kb button.dn{background:#19f5ff;color:#07040f}.glass :is(#kb .lit,#write #gif[aria-expanded=true]){background:var(--lit)}
+.glass .node,.glass :is(#modes,#tabs) [aria-pressed=true],.glass #write button[type=submit]{box-shadow:inset 0 0 0 2px #19f5ffb0}.thin .node.add{background:var(--deep);box-shadow:inset 0 0 0 2.5px #fff}.glass .node:active,.glass #log .rm.sure{background:#fff;color:#07040f}.glass :is(#snap svg,#dial>svg){opacity:calc(.4 + var(--op)*.6)}
+.glass .pan svg,.glass#kd{--on:#07040f}.glass#kd{box-shadow:inset 0 0 0 1.5px #3f97ff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .glass .pan{background:none;box-shadow:inset 0 0 0 3px #3f97ff,0 0 34px #2f8bff50}.pan .veil{transition:opacity .25s}.glass .pan:not(.clear) .veil{opacity:var(--op)}
 #glass{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:44px}#glass input{flex:1;height:44px;margin:0;accent-color:#19f5ff}#glass output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #cerr{margin:0 16px;text-align:center}#cerr:empty{display:none}
@@ -577,8 +581,8 @@ $('kb').addEventListener('pointerdown',e=>{
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>clearInterval(rep));
 $('kb').addEventListener('mousedown',e=>e.preventDefault());
 $('kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.closest('.em')||b.classList.contains('late')||!e.detail))fire(b)});
-/* opacità di chat e media, ricordata su questo telefono */
-function glass(v){$('op').value=v;v=+$('op').value;$('opv').textContent=v+'%';const o=$('open');o.style.setProperty('--op',v/100);o.classList.toggle('glass',v<100);o.classList.toggle('thin',v<75)}
+/* opacità di tutto tranne i giochi, ricordata su questo telefono */
+function glass(v){$('op').value=v;v=+$('op').value;$('opv').textContent=v+'%';for(const i of['gate','open','kd']){const o=$(i);o.style.setProperty('--op',v/100);o.classList.toggle('glass',v<100);o.classList.toggle('thin',v<75)}}
 glass(mem('portale-opacita')||50);$('op').oninput=()=>{glass($('op').value);mem('portale-opacita',$('op').value)};
 $('neon').hidden=own||!touch;$('neon').onclick=()=>swap(true);
 $('log').addEventListener('click',e=>{if(!$('kb').hidden&&!e.target.closest('button')){T.blur();kbShow(false)}});
