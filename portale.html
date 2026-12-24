@@ -31,6 +31,8 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 </style>
 <style>
 #play{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:14px 16px max(22px,env(safe-area-inset-bottom));text-align:center;user-select:none;-webkit-user-select:none}
+/* gioco fisso: la pagina non scorre, non rimbalza e non si ingrandisce sotto il dito */
+#play:not([hidden]){position:fixed;inset:0;overflow:hidden;touch-action:none}html:has(#play:not([hidden])),body:has(#play:not([hidden])){overflow:hidden;overscroll-behavior:none}
 #play header{align-self:stretch;display:flex;align-items:center;gap:10px}#play h1{text-align:left}#enter{margin-left:auto!important}
 #star{display:flex;align-items:center;gap:5px;color:#ffd23f;font-weight:700;font-size:22px;line-height:1}#star svg{width:32px;height:32px;animation:kp 1.1s ease-in-out infinite;transform-origin:center}
 #field{position:relative;width:min(92vw,430px,58vh);aspect-ratio:1;margin:auto;padding:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent}#field svg{display:block;width:100%;height:100%;overflow:visible}
@@ -97,10 +99,14 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 #kb button.dn{background:var(--holo);color:var(--on);box-shadow:0 0 18px #19f5ff}#kb .fn{max-width:none;flex-grow:1.5;background:#17336f;font-size:16px}#kb .sp{max-width:none;flex-grow:4.6;font-size:15px;color:#b9d0f5}#kb .lit{background:#19f5ff;color:var(--on)}#kb svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #kb .ac button{height:calc(var(--k)*.8);font-size:19px}#kb .em{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;height:calc(var(--k)*3.8 + 21px);overflow-y:auto;touch-action:pan-y}#kb .em button{max-width:none;background:none;box-shadow:none;font-size:28px;touch-action:pan-y}
 .kbon #write{padding-bottom:8px}
+/* vetro: chat e foto coperte lasciano passare lo sfondo; il testo e la foto toccata restano pieni */
+.glass #log .b:not(.stk){background:rgb(23 51 111/var(--op));box-shadow:inset 0 0 0 1.5px #3f97ff80}.glass #log .my .b:not(.stk){background:linear-gradient(135deg,rgb(25 245 255/var(--op)),rgb(63 151 255/var(--op)) 48%,rgb(106 140 255/var(--op)));box-shadow:inset 0 0 0 1.5px #19f5ffb0}.thin #log .my .b{color:#fff}
+.glass .pan{background:none;box-shadow:inset 0 0 0 3px #3f97ff,0 0 34px #2f8bff50}.pan .veil{transition:opacity .25s}.glass .pan:not(.clear) .veil{opacity:var(--op)}
+#glass{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:44px}#glass input{flex:1;height:44px;margin:0;accent-color:#19f5ff}#glass output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #cerr{margin:0 16px;text-align:center}#cerr:empty{display:none}
 </style>
 <div id="modes"><button id="mchat" type="button" aria-pressed="false">Chat</button><button id="mfoto" type="button" aria-pressed="true">Media</button></div>
-<div id="extra" hidden><nav id="tabs" aria-label="Filtri"></nav><div id="tools"><button class="btn" id="key" type="button">Amici e chiavi</button><button class="btn" id="npin" type="button">Cambia PIN</button><button class="btn" id="neon" type="button" hidden>Tastiera neon</button><span id="free"></span></div></div>
+<div id="extra" hidden><nav id="tabs" aria-label="Filtri"></nav><div id="tools"><button class="btn" id="key" type="button">Amici e chiavi</button><button class="btn" id="npin" type="button">Cambia PIN</button><button class="btn" id="neon" type="button" hidden>Tastiera neon</button><span id="free"></span></div><label id="glass">Opacità<input id="op" type="range" min="25" max="100" step="25"><output id="opv" for="op"></output></label></div>
 <div id="stage"><p id="empty" hidden></p><div id="rail3" tabindex="0" aria-label="Foto e video"></div><p id="cap3"></p></div>
 <div id="chat"><div id="log" aria-live="polite"></div><p id="invp" hidden style="text-align:center;margin:6px 16px"><button class="btn" id="inv" type="button"></button></p><p id="cerr" role="alert"></p><div id="gifs" hidden></div><form id="write"><button id="gif" type="button" aria-expanded="false">GIF</button><input id="txt" maxlength="2000" autocomplete="off" aria-label="Messaggio" placeholder="Scrivi un messaggio"><button type="submit" aria-label="Invia"><svg viewBox="0 0 24 24"><path d="M3 3l19 9-19 9 3-7.500 9-1.500-9-1.500z"/></svg></button></form><div id="kb" role="group" aria-label="Tastiera" hidden></div></div>
 <p id="msg" role="status"></p>
@@ -238,6 +244,7 @@ const start=g=>{game=g;$('gname').textContent=g==='g1'?'Scintilla':'Memoria';$('
 /* si gioca toccando ovunque, anche sulla scritta, tranne i pulsanti */
 $('play').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();hit(e)});
 $('field').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit(e)}});
+$('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
 function toGame(){if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
 $('togame').onclick=toGame;
@@ -570,6 +577,9 @@ $('kb').addEventListener('pointerdown',e=>{
 for(const e of['pointerup','pointercancel'])addEventListener(e,()=>clearInterval(rep));
 $('kb').addEventListener('mousedown',e=>e.preventDefault());
 $('kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.closest('.em')||b.classList.contains('late')||!e.detail))fire(b)});
+/* opacità di chat e media, ricordata su questo telefono */
+function glass(v){$('op').value=v;v=+$('op').value;$('opv').textContent=v+'%';const o=$('open');o.style.setProperty('--op',v/100);o.classList.toggle('glass',v<100);o.classList.toggle('thin',v<75)}
+glass(mem('portale-opacita')||50);$('op').oninput=()=>{glass($('op').value);mem('portale-opacita',$('op').value)};
 $('neon').hidden=own||!touch;$('neon').onclick=()=>swap(true);
 $('log').addEventListener('click',e=>{if(!$('kb').hidden&&!e.target.closest('button')){T.blur();kbShow(false)}});
 T.onfocus=()=>{shut();if(own)kbShow(true)};T.onclick=()=>{if(own&&$('kb').hidden)kbShow(true)};
