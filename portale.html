@@ -4,9 +4,9 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <link rel="icon" href="portale-icona.png"><link rel="apple-touch-icon" href="portale-icona.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Portale"><meta name="theme-color" content="#050402">
+<meta name="apple-mobile-web-app-title" content="Portale"><meta name="theme-color" content="#08030f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&display=swap">
-<script>try{const t=localStorage.getItem('portale-colore');if(t)document.documentElement.dataset.t=t}catch{}</script>
+<script>document.documentElement.dataset.t='viola';try{const t=localStorage.getItem('portale-colore2');if(t)document.documentElement.dataset.t=t}catch{}</script>
 <style>
 /* colori di Portale: si scelgono in Altro */
 :root{--c0:255 224 138;--c1:217 164 65;--c2:192 124 46;--c3:192 124 46;--c4:255 240 196;--c5:255 201 92;--c6:201 143 46;--c7:29 22 10;--c8:61 46 21;--c9:42 32 14;--c10:92 70 32;--c11:102 69 8;--c12:85 50 8;--c13:5 4 2;--c14:236 223 196;--c15:85 82 76;--c16:140 135 124;--lost:#ff3b5c;--low:#ff8a9d}
@@ -844,11 +844,11 @@ $('kb').addEventListener('mousedown',e=>e.preventDefault());
 $('kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.closest('.em')||b.classList.contains('late')||!e.detail))fire(b)});
 /* colore, ricordato su questo telefono; le stelle lo leggono da qui */
 function hue(t){
-  const b=$('hues').querySelector(`[data-c="${CSS.escape(t)}"]`)||$('hues').querySelector('[data-c]');document.documentElement.dataset.t=t=b.dataset.c;
+  const b=$('hues').querySelector(`[data-c="${CSS.escape(t)}"]`)||$('hues').querySelector('[data-c=viola]');document.documentElement.dataset.t=t=b.dataset.c;
   for(const x of $('hues').querySelectorAll('[data-c]'))x.setAttribute('aria-pressed',x===b);$('hue').textContent='Colore: '+b.getAttribute('aria-label');
   const c=getComputedStyle(document.documentElement),g=i=>`rgb(${c.getPropertyValue('--c'+i).trim()})`;tint=['#fff',g(0),g(4),g(5),g(0),g(1),g(3)];
 }
-hue(mem('portale-colore')||'oro');for(const b of $('hues').querySelectorAll('[data-c]'))b.onclick=()=>{hue(b.dataset.c);mem('portale-colore',b.dataset.c);kick(.8)};
+hue(mem('portale-colore2')||'viola');for(const b of $('hues').querySelectorAll('[data-c]'))b.onclick=()=>{hue(b.dataset.c);mem('portale-colore2',b.dataset.c);kick(.8)};
 /* opacità di tutto tranne i giochi, ricordata su questo telefono */
 function glass(v){$('op').value=v;v=+$('op').value;$('opv').textContent=v+'%';for(const i of['gate','open','kd','view']){const o=$(i);o.style.setProperty('--op',v/100);o.classList.toggle('glass',v<100);o.classList.toggle('thin',v<75)}}
 glass(mem('portale-opacita')||50);$('op').oninput=()=>{glass($('op').value);mem('portale-opacita',$('op').value)};
