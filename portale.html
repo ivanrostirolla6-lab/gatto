@@ -362,7 +362,7 @@ $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
 /* sguardo: finché il viso guarda il telefono si vede; se si gira resta il cielo, poi torna il gioco. La fotocamera davanti è letta solo qui dentro: niente viene salvato o mandato */
 const FACE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
-let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,eyeT0=0,grace=0;
+let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,eyeT0=0,eyeNo=0,grace=0;
 const eyeSay=t=>{if($('gzs').textContent!==t)$('gzs').textContent=t},GZON='Guarda il telefono e si vede. Se ti giri si nasconde e torna il gioco.';
 const loadEyes=()=>eyeLib||=(async()=>{
   await new Promise((y,n)=>{const x=el('script',{src:FACE+'dist/face-api.js',integrity:'sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA',crossOrigin:'anonymous'});x.onload=y;x.onerror=()=>{x.remove();n(Error('rete'))};document.head.append(x)});
@@ -379,33 +379,35 @@ async function eyesOn(){
   }catch(e){m?.getTracks().forEach(t=>t.stop());eyeStop=true;eyeSay(e?.message==='rete'||m?'Lo sguardo non si carica. Controlla internet e riprova.':'Permetti la fotocamera per questa pagina, poi tocca di nuovo Sguardo.')}
   eyeStarting=false;
 }
+/* viso girato: subito. Viso non trovato: due letture di fila, così un errore solo non copre lo schermo */
+const turned=y=>{if(y===false||y===0)eyeNo+=y===0?2:1;else if(y)eyeNo=0;return eyeNo>1};
 /* vero se il viso è rivolto al telefono: il naso sta circa a metà tra i due lati del viso */
 async function looking(v){
   if(v.readyState<2||!v.videoWidth)return null;
   const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.35})).withFaceLandmarks(true);if(!r)return false;
-  const P=r.landmarks.positions,a=P[30].x-P[0].x,b=P[16].x-P[30].x,k=a/(a+b);return k>.25&&k<.75;
+  const P=r.landmarks.positions,a=P[30].x-P[0].x,b=P[16].x-P[30].x,k=a/(a+b);return k>.25&&k<.75||0;
 }
 async function eyesTick(){
   try{
     if(gaze&&!eyeStop&&tel?.live&&!document.hidden){ /* in chiamata si usa la videocamera già accesa: si copre lo schermo, la chiamata e la voce continuano */
       const T=tel;if(eyeCam!=='user'||!T.mine?.getVideoTracks()[0]?.enabled)blind(false);
-      else{await loadEyes();const y=await looking($('near')),n=Date.now();if(tel===T&&T.live){if(y){eyeAt=n;blind(false)}else if(y===false&&n>grace&&n-eyeAt>1300)blind(true)}}
+      else{await loadEyes();const y=await looking($('near')),t=turned(y),n=Date.now();if(tel===T&&T.live){if(y){eyeAt=n;blind(false)}else if(t&&n>grace)blind(true)}}
     }else if(!eyesWant()){if(eyeS)eyesOff()}
     else if(!eyeS)await eyesOn();
     else if(eyeS.getVideoTracks()[0]?.readyState==='ended')eyesOff();
     else{
-      const y=await looking($('eyev')),n=Date.now();
+      const y=await looking($('eyev')),t=turned(y),n=Date.now();
       if(y&&eyesWant()){eyeAt=n;idle=n;if(hid)unveil()}
-      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>3300){eyeAt=n;toGame()}else if(w>1300)veil()}
+      else if(t&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>2400){eyeAt=n;toGame()}else if(w>0)veil()}
     }
   }catch{}
-  setTimeout(eyesTick,eyeS||tel?.live?300:600);
+  setTimeout(eyesTick,eyeS||tel?.live?120:600);
 }
 function blind(v){$('tel').classList.toggle('blind',v);document.body.classList.toggle('blind',v)}
 $('tel').addEventListener('click',()=>{if($('tel').classList.contains('blind')){grace=Date.now()+6000;blind(false)}});
 function gazeSet(v){gaze=v;eyeStop=false;mem('portale-sguardo',v?'si':'no');$('gz').setAttribute('aria-pressed',v);$('gz').textContent=v?'Sguardo acceso':'Sguardo';if(!v){eyesOff();eyeSay('')}}
 $('gz').onclick=()=>{if(gaze&&!eyeStop)return gazeSet(false);if(!navigator.mediaDevices?.getUserMedia)return eyeSay('Questo browser non può usare la fotocamera qui.');gazeSet(true)};
-for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>grace=Math.max(grace,Date.now()+3000),{passive:true,capture:true});
+for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>{const n=Date.now();grace=Math.max(grace,n+(n-eyeAt<700?400:3000))},{passive:true,capture:true});
 /* dopo 3 secondi fermi torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
 function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd','rmv'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
