@@ -22,7 +22,12 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(90vw 60vh at 0 0,rgb(var(--c11)),transparent),radial-gradient(90vw 60vh at 100% 100%,rgb(var(--c12)),transparent),var(--bg) fixed;min-height:100vh;color:var(--ink);font:17px/1.45 Oxanium,system-ui,sans-serif;overflow-x:clip}
 /* sempre al 100%: niente zoom con tocchi ripetuti o due dita */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{touch-action:pan-x pan-y}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{touch-action:pan-x pan-y;height:100%;overflow:hidden;overscroll-behavior:none}
+/* la pagina non scivola: ogni schermata sta ferma nello spazio che si vede, anche con la tastiera del telefono aperta */
+:is(#gate,#open):not([hidden]){position:fixed;left:0;right:0;top:var(--vt,0px);height:100vh;height:var(--vh,100dvh);min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+/* dopo 30 secondi fermi restano solo le stelle; al tocco torna tutto */
+#open.hid>:not(#cover){visibility:hidden!important}#open.hid>:not(#cover) *{visibility:hidden!important}#cover{position:fixed;inset:0;z-index:6;width:100%;background:none;border-radius:0;display:grid;place-items:center}
+#cover i{display:none;width:14px;height:14px;border-radius:50%}#cover.msg i:first-child{display:block;background:#ffd23f;box-shadow:0 0 14px #ffd23f}#cover.call{display:flex;justify-content:center;align-items:center;gap:8px}#cover.call i,#cover.call i:first-child{display:block;background:#35e06f;box-shadow:0 0 14px #35e06f;animation:calling 1s ease-in-out infinite}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
 h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;overflow-wrap:anywhere}
 ::placeholder{color:rgb(var(--c14));opacity:1}
@@ -120,6 +125,7 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 #deck .btn{min-height:56px;width:100%;max-width:120px;padding:0 8px}
 </style>
 <main id="open" hidden>
+<button id="cover" type="button" aria-label="Nascosto, tocca per vedere" hidden><i></i><i></i></button>
 <header><div id="hd"><h1 id="name"></h1><small id="seen" role="status"></small></div><button class="btn" id="more" type="button" aria-expanded="false">Altro</button><button class="btn" id="lock" type="button" aria-label="Chiudi">Chiudi<span id="secs" aria-hidden="true"></span></button></header>
 <style>
 #modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 16px 10px;background:var(--deep);border-radius:6px 18px 6px 18px;padding:4px}
@@ -350,6 +356,16 @@ $('play').addEventListener('pointerdown',e=>{if(e.target.closest('button'))retur
 $('field').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit(e)}});
 $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
+/* nascosto: dopo altri 60 secondi senza tocchi si torna all'anello e serve il PIN */
+let hid=false;
+function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
+function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
+function veilMark(){if(hid)$('cover').className=ringer&&!tel?'call':waiting>0?'msg':''}
+$('cover').onclick=()=>{idle=Date.now();unveil();secs()};
+/* spazio visibile: segue la tastiera del telefono e rimette la pagina al suo posto quando si chiude */
+function fit(){const v=window.visualViewport,r=document.documentElement.style;if(v){r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}}
+fit();if(window.visualViewport)for(const e of['resize','scroll'])visualViewport.addEventListener(e,fit);
+addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT/.test(document.activeElement?.tagName)){scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0;fit()}},80));
 function toGame(){fly(-1);setTimeout(telShow);if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
 $('togame').onclick=toGame;
 /* tre tocchi di seguito per entrare; dopo 2 secondi si ricomincia */
@@ -365,7 +381,7 @@ addEventListener('hashchange',()=>location.reload());
 
 /* un solo anello: prima gli amici, poi i numeri del PIN */
 function go_(s){
-  if(s!=='open')clear_='';
+  if(s!=='open')clear_='';unveil();
   if(s!=='open'){$('open').classList.remove('talk','call');for(const x of['foto','chat','video'])$('m'+x).setAttribute('aria-pressed',x==='foto');if(step==='open')drafts[who_()]=$('txt').value;$('txt').value='';armed=''}
   $('play').hidden=true;quit();step=s;$('togame').hidden=s!=='ring';$('gate').hidden=s==='open';$('open').hidden=s!=='open';$('pk').hidden=$('dots').hidden=s!=='pin';
   if(s!=='open'){for(const d of['view','kd'])if($(d).open)$(d).close();$('rail3').replaceChildren();$('msg').textContent='';$('extra').hidden=true;$('more').setAttribute('aria-expanded',false)}
@@ -432,7 +448,7 @@ setInterval(()=>{
   if(step==='game'||document.hidden)return;
   if(gift||step!=='open'&&(pin===undefined||testing))return void(idle=Date.now());
   if(busy||camera||[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)){idle=Date.now();return secs()}
-  secs();if(Date.now()-idle>span_()){if(step==='open'){idle=Date.now();ring()}else toGame()}
+  secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open')toGame();else if(still>IDLE*3){idle=Date.now();ring()}else veil()}
 },250);
 
 /* pannelli */
@@ -586,15 +602,15 @@ const secret=id=>keys()[id],who_=()=>space_;
 const readAt=id=>+mem('portale-letti-'+id)||0,unread=id=>(msgs[id]||[]).some(m=>m.w!=='casa'&&m.at>readAt(id));
 /* foto e video arrivati dall'amico e non ancora guardati in Media */
 const picsOf=id=>rows.filter(r=>r.da===id&&seen(r).includes(id)),newPics=id=>picsOf(id).filter(r=>r.added>readAt('foto-'+id)).length;
-function seenPics(){const id=who_(),l=picsOf(id),t=Math.max(0,...l.map(r=>r.added));if(step==='open'&&!document.hidden&&!['talk','call'].some(c=>$('open').classList.contains(c))&&t>readAt('foto-'+id))mem('portale-letti-foto-'+id,t);$('mfoto').classList.toggle('new',step==='open'&&!!newPics(id))}
+function seenPics(){const id=who_(),l=picsOf(id),t=Math.max(0,...l.map(r=>r.added));if(step==='open'&&!hid&&!document.hidden&&!['talk','call'].some(c=>$('open').classList.contains(c))&&t>readAt('foto-'+id))mem('portale-letti-foto-'+id,t);$('mfoto').classList.toggle('new',step==='open'&&!!newPics(id))}
 /* avviso: nel gioco compare una stella col numero dei messaggi non letti, e un suono breve quando ne arriva uno */
 let waiting=-1,sound;
 function bell(){
   const me='casa',n=Object.entries(msgs).reduce((s,[id,l])=>s+l.filter(m=>m.w!==me&&m.at>readAt(id)).length+newPics(id),0);
   $('star').hidden=!n;$('star').lastElementChild.textContent=n||'';$('star').setAttribute('aria-label',n?n+(n===1?' nuovo':' nuovi'):'');
-  if(waiting>=0&&n>waiting&&step!=='open'&&!document.hidden&&sound?.state==='running')[[880,0],[1320,.13]].forEach(([f,t])=>{
+  if(waiting>=0&&n>waiting&&(hid||step!=='open')&&!document.hidden&&sound?.state==='running')[[880,0],[1320,.13]].forEach(([f,t])=>{
     const o=sound.createOscillator(),g=sound.createGain(),a=sound.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.16,a+.015);g.gain.exponentialRampToValueAtTime(.001,a+.4);o.connect(g).connect(sound.destination);o.start(a);o.stop(a+.45)});
-  waiting=n;
+  waiting=n;veilMark();
 }
 addEventListener('pointerdown',()=>{try{sound||=new(window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')sound.resume()}catch{}},{capture:true,passive:true});
 async function sortOut(){
@@ -614,7 +630,7 @@ const lock_=async(o,key,tag)=>{const iv=crypto.getRandomValues(new Uint8Array(12
 function talk(){
   if(step!=='open')return;
   const id=who_(),l=msgs[id]||[],on=$('open').classList.contains('talk'),me='casa';
-  $('modes').hidden=!pal();if(on&&!document.hidden&&l.length&&l.at(-1).at>readAt(id))mem('portale-letti-'+id,l.at(-1).at);
+  $('modes').hidden=!pal();if(on&&!hid&&!document.hidden&&l.length&&l.at(-1).at>readAt(id))mem('portale-letti-'+id,l.at(-1).at);
   $('mchat').classList.toggle('new',!on&&unread(id));if(!on)return;
   const g=$('log'),low=g.scrollHeight-g.scrollTop-g.clientHeight<90,out=[];let last;
   if(!l.length)out.push(el('p',{textContent:secret(id)?'Scrivi il primo messaggio':'Prima scrivi la chiave'}));
@@ -649,7 +665,7 @@ const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478'
 let tel=null,ringer=null,eyeCam='user',lens=0; /* tel: chiamata in corso; ringer: chi sta chiamando */
 const tsay=t=>$('telsay').textContent=t,vsend=(l,t,c,d)=>tell(l,{k:'v',t,c,d}),film=f=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});
 function telShow(){
-  const w=tel||(step==='open'?ringer:null),live=!!tel?.live;dotNow();
+  const w=tel||(step==='open'&&!hid?ringer:null),live=!!tel?.live;dotNow();veilMark();
   $('tel').hidden=!w;$('telin').hidden=!!tel||!w;$('telbar').hidden=!tel?.mine;$('near').hidden=!tel?.mine;$('far').hidden=!live;$('telbox').hidden=live;
   if(w){const n=pals.find(p=>p.id===w.id)?.name||'Amico';$('telname').textContent=n;$('telwho').textContent=ini(n)}
   if(!tel&&w)tsay('ti videochiama');
