@@ -25,7 +25,7 @@ body{margin:0;background:radial-gradient(90vw 60vh at 0 0,rgb(var(--c11)),transp
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{touch-action:pan-x pan-y;height:100%;overflow:hidden;overscroll-behavior:none}
 /* la pagina non scivola: ogni schermata sta ferma nello spazio che si vede, anche con la tastiera del telefono aperta */
 :is(#gate,#open):not([hidden]){position:fixed;left:0;right:0;top:var(--vt,0px);height:100vh;height:var(--vh,100dvh);min-height:0;overflow:hidden auto;overscroll-behavior:contain}
-/* dopo 15 secondi fermi restano solo le stelle; al tocco torna tutto */
+/* con lo sguardo: se ti giri restano solo le stelle; al tocco o guardando torna tutto */
 #open.hid>:not(#cover){visibility:hidden!important}#open.hid>:not(#cover) *{visibility:hidden!important}#cover{position:fixed;inset:0;z-index:6;width:100%;background:none;border-radius:0;display:grid;place-items:center}
 #cover i{display:none;width:14px;height:14px;border-radius:50%}#cover.msg i:first-child{display:block;background:#ffd23f;box-shadow:0 0 14px #ffd23f}#cover.call{display:flex;justify-content:center;align-items:center;gap:8px}#cover.call i,#cover.call i:first-child{display:block;background:#35e06f;box-shadow:0 0 14px #35e06f;animation:calling 1s ease-in-out infinite}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
@@ -362,7 +362,7 @@ $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
 /* sguardo: finché il viso guarda il telefono si vede; se si gira resta il cielo, poi torna il gioco. La fotocamera davanti è letta solo qui dentro: niente viene salvato o mandato */
 const FACE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
-let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,grace=0;
+let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,eyeT0=0,grace=0;
 const eyeSay=t=>{if($('gzs').textContent!==t)$('gzs').textContent=t},GZON='Guarda il telefono e si vede. Se ti giri si nasconde e torna il gioco.';
 const loadEyes=()=>eyeLib||=(async()=>{
   await new Promise((y,n)=>{const x=el('script',{src:FACE+'dist/face-api.js',integrity:'sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA',crossOrigin:'anonymous'});x.onload=y;x.onerror=()=>{x.remove();n(Error('rete'))};document.head.append(x)});
@@ -371,7 +371,7 @@ const loadEyes=()=>eyeLib||=(async()=>{
 function eyesOff(){eyeS?.getTracks().forEach(t=>t.stop());eyeS=null;$('eyev').srcObject=null}
 const eyesWant=()=>gaze&&!eyeStop&&step==='open'&&!tel&&!camera&&!document.hidden;
 async function eyesOn(){
-  if(eyeStarting||eyeS)return;eyeStarting=true;eyeSay('Accendo lo sguardo…');let m=null;
+  if(eyeStarting||eyeS)return;eyeStarting=true;eyeT0=Date.now();eyeSay('Accendo lo sguardo…');let m=null;
   try{
     m=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}});await loadEyes();
     if(!eyesWant())m.getTracks().forEach(t=>t.stop());else{eyeS=m;$('eyev').srcObject=m;await $('eyev').play().catch(()=>{});eyeAt=Date.now()+2500;eyeSay(GZON)}
@@ -405,7 +405,7 @@ $('tel').addEventListener('click',()=>{if($('tel').classList.contains('blind')){
 function gazeSet(v){gaze=v;eyeStop=false;mem('portale-sguardo',v?'si':'no');$('gz').setAttribute('aria-pressed',v);$('gz').textContent=v?'Sguardo acceso':'Sguardo';if(!v){eyesOff();eyeSay('')}}
 $('gz').onclick=()=>{if(gaze&&!eyeStop)return gazeSet(false);if(!navigator.mediaDevices?.getUserMedia)return eyeSay('Questo browser non può usare la fotocamera qui.');gazeSet(true)};
 for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>grace=Math.max(grace,Date.now()+3000),{passive:true,capture:true});
-/* nascosto dopo 15 secondi fermi; dopo 17 torna il gioco e per rientrare servono i 3 tocchi */
+/* dopo 3 secondi fermi torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
 function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd','rmv'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
 function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
@@ -479,17 +479,17 @@ async function press(k){
 }
 $('back').onclick=()=>press('b');$('undo').onclick=()=>press('x');
 addEventListener('keydown',e=>{if(step!=='pin'||e.metaKey||e.ctrlKey)return;if(/^\d$/.test(e.key))press(e.key);if(e.key==='Backspace')press('x')});
-$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 17 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
+$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 3 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
 $('more').onclick=()=>{const h=$('extra').hidden=!$('extra').hidden;$('more').setAttribute('aria-expanded',!h)};
-const HIDE=15000,IDLE=17000,HIDE_MEDIA=59000,IDLE_MEDIA=HIDE_MEDIA,drafts={};
-/* in Media il gioco torna dopo 59 secondi, senza nascondere prima; altrove si nasconde a 15 e torna a 17 */
-const inMedia_=()=>step==='open'&&!['talk','call'].some(c=>$('open').classList.contains(c)),limit_=()=>inMedia_()?IDLE_MEDIA:IDLE;
+const HIDE=3000,IDLE=HIDE,HIDE_MEDIA=3000,IDLE_MEDIA=HIDE_MEDIA,drafts={};
+/* in Chat, Media e Videochiamata il gioco torna dopo 3 secondi senza toccare; con lo sguardo acceso decide il viso. Finestre aperte (amici e chiavi, elimina): 30 secondi */
+const inMedia_=()=>step==='open'&&!['talk','call'].some(c=>$('open').classList.contains(c)),box_=()=>step==='open'&&($('kd').open||$('rmv').open),limit_=()=>box_()?30000:inMedia_()?IDLE_MEDIA:IDLE,byFace=()=>gaze&&!eyeStop&&step==='open'&&!document.hidden&&(!!eyeS||eyeStarting&&Date.now()-eyeT0<30000);
 let camera=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>limit_())toGame()});
 /* senza toccare nulla si nasconde e poi torna il gioco; non mentre carica, con la fotocamera aperta o con un video in corso */
 let idle=Date.now();
-/* 15 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
-const span_=()=>inMedia_()?HIDE_MEDIA:step==='open'?HIDE:10000;
+/* 3 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
+const span_=()=>box_()?30000:inMedia_()?HIDE_MEDIA:step==='open'?HIDE:10000;
 function secs(){
   const n=Math.max(0,Math.ceil((span_()-(Date.now()-idle))/1000)),e=$(step==='open'?'secs':'gsecs'),t=step==='game'||(step!=='open'&&pin===undefined)?'':String(n);
   if(e.textContent!==t)e.textContent=t;e.className=n<=(step==='open'?5:3)?'low':'';
@@ -498,7 +498,7 @@ for(const e of['pointerdown','pointermove','touchmove','wheel','keydown','input'
 setInterval(()=>{
   if(step==='game'||document.hidden)return;
   if(gift||step!=='open'&&(pin===undefined||testing))return void(idle=Date.now());
-  if(busy||camera||[...document.querySelectorAll('video')].some(v=>v.id!=='eyev'&&!v.paused&&!v.ended)){idle=Date.now();return secs()}
+  if(busy||camera||tel||byFace()||[...document.querySelectorAll('video')].some(v=>v.id!=='eyev'&&!v.paused&&!v.ended)){idle=Date.now();return secs()}
   secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open'||still>limit_())toGame();else veil()}
 },250);
 
