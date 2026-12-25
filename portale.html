@@ -395,7 +395,7 @@ async function eyesTick(){
     else{
       const y=await looking($('eyev')),n=Date.now();
       if(y&&eyesWant()){eyeAt=n;idle=n;if(hid)unveil()}
-      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>4300){eyeAt=n;toGame()}else if(w>1300)veil()}
+      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>3300){eyeAt=n;toGame()}else if(w>1300)veil()}
     }
   }catch{}
   setTimeout(eyesTick,eyeS||tel?.live?300:600);
@@ -405,7 +405,7 @@ $('tel').addEventListener('click',()=>{if($('tel').classList.contains('blind')){
 function gazeSet(v){gaze=v;eyeStop=false;mem('portale-sguardo',v?'si':'no');$('gz').setAttribute('aria-pressed',v);$('gz').textContent=v?'Sguardo acceso':'Sguardo';if(!v){eyesOff();eyeSay('')}}
 $('gz').onclick=()=>{if(gaze&&!eyeStop)return gazeSet(false);if(!navigator.mediaDevices?.getUserMedia)return eyeSay('Questo browser non può usare la fotocamera qui.');gazeSet(true)};
 for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>grace=Math.max(grace,Date.now()+3000),{passive:true,capture:true});
-/* nascosto dopo 15 secondi fermi; dopo 20 torna il gioco e per rientrare servono i 3 tocchi */
+/* nascosto dopo 15 secondi fermi; dopo 17 torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
 function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd','rmv'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
 function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
@@ -479,10 +479,10 @@ async function press(k){
 }
 $('back').onclick=()=>press('b');$('undo').onclick=()=>press('x');
 addEventListener('keydown',e=>{if(step!=='pin'||e.metaKey||e.ctrlKey)return;if(/^\d$/.test(e.key))press(e.key);if(e.key==='Backspace')press('x')});
-$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 20 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
+$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 17 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
 $('more').onclick=()=>{const h=$('extra').hidden=!$('extra').hidden;$('more').setAttribute('aria-expanded',!h)};
-const HIDE=15000,IDLE=20000,HIDE_MEDIA=59000,IDLE_MEDIA=HIDE_MEDIA,drafts={};
-/* in Media il gioco torna dopo 59 secondi, senza nascondere prima; altrove si nasconde a 15 e torna a 20 */
+const HIDE=15000,IDLE=17000,HIDE_MEDIA=59000,IDLE_MEDIA=HIDE_MEDIA,drafts={};
+/* in Media il gioco torna dopo 59 secondi, senza nascondere prima; altrove si nasconde a 15 e torna a 17 */
 const inMedia_=()=>step==='open'&&!['talk','call'].some(c=>$('open').classList.contains(c)),limit_=()=>inMedia_()?IDLE_MEDIA:IDLE;
 let camera=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>limit_())toGame()});
