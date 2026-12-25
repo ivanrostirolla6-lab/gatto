@@ -25,7 +25,7 @@ body{margin:0;background:radial-gradient(90vw 60vh at 0 0,rgb(var(--c11)),transp
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{touch-action:pan-x pan-y;height:100%;overflow:hidden;overscroll-behavior:none}
 /* la pagina non scivola: ogni schermata sta ferma nello spazio che si vede, anche con la tastiera del telefono aperta */
 :is(#gate,#open):not([hidden]){position:fixed;left:0;right:0;top:var(--vt,0px);height:100vh;height:var(--vh,100dvh);min-height:0;overflow:hidden auto;overscroll-behavior:contain}
-/* dopo 30 secondi fermi restano solo le stelle; al tocco torna tutto */
+/* dopo 15 secondi fermi restano solo le stelle; al tocco torna tutto */
 #open.hid>:not(#cover){visibility:hidden!important}#open.hid>:not(#cover) *{visibility:hidden!important}#cover{position:fixed;inset:0;z-index:6;width:100%;background:none;border-radius:0;display:grid;place-items:center}
 #cover i{display:none;width:14px;height:14px;border-radius:50%}#cover.msg i:first-child{display:block;background:#ffd23f;box-shadow:0 0 14px #ffd23f}#cover.call{display:flex;justify-content:center;align-items:center;gap:8px}#cover.call i,#cover.call i:first-child{display:block;background:#35e06f;box-shadow:0 0 14px #35e06f;animation:calling 1s ease-in-out infinite}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
@@ -356,7 +356,7 @@ $('play').addEventListener('pointerdown',e=>{if(e.target.closest('button'))retur
 $('field').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit(e)}});
 $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
-/* nascosto: dopo altri 60 secondi senza tocchi si torna all'anello e serve il PIN */
+/* nascosto dopo 15 secondi fermi; dopo 20 torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
 function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
 function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
@@ -430,15 +430,15 @@ async function press(k){
 }
 $('back').onclick=()=>press('b');$('undo').onclick=()=>press('x');
 addEventListener('keydown',e=>{if(step!=='pin'||e.metaKey||e.ctrlKey)return;if(/^\d$/.test(e.key))press(e.key);if(e.key==='Backspace')press('x')});
-$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 30 secondi fermi invece si torna all'anello */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
+$('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 20 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
 $('more').onclick=()=>{const h=$('extra').hidden=!$('extra').hidden;$('more').setAttribute('aria-expanded',!h)};
-const IDLE=30000,drafts={};
+const HIDE=15000,IDLE=20000,drafts={};
 let camera=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>IDLE)ring()});
-/* dopo 30 secondi senza toccare nulla si torna all'anello; non mentre carica, con la fotocamera aperta o con un video in corso */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>IDLE)toGame()});
+/* senza toccare nulla si nasconde e poi torna il gioco; non mentre carica, con la fotocamera aperta o con un video in corso */
 let idle=Date.now();
-/* 30 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
-const span_=()=>step==='open'?IDLE:10000;
+/* 15 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
+const span_=()=>step==='open'?HIDE:10000;
 function secs(){
   const n=Math.max(0,Math.ceil((span_()-(Date.now()-idle))/1000)),e=$(step==='open'?'secs':'gsecs'),t=step==='game'||(step!=='open'&&pin===undefined)?'':String(n);
   if(e.textContent!==t)e.textContent=t;e.className=n<=(step==='open'?5:3)?'low':'';
@@ -448,7 +448,7 @@ setInterval(()=>{
   if(step==='game'||document.hidden)return;
   if(gift||step!=='open'&&(pin===undefined||testing))return void(idle=Date.now());
   if(busy||camera||[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)){idle=Date.now();return secs()}
-  secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open')toGame();else if(still>IDLE*3){idle=Date.now();ring()}else veil()}
+  secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open'||still>IDLE)toGame();else veil()}
 },250);
 
 /* pannelli */
