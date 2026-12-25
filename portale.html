@@ -362,22 +362,20 @@ $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
 /* sguardo: finché il viso guarda il telefono si vede; se si gira resta il cielo, poi torna il gioco. La fotocamera davanti è letta solo qui dentro: niente viene salvato o mandato */
 const FACE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
-let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,eyeT0=0,eyeP=0,grace=0;
+let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,eyeT0=0,grace=0;
 const eyeSay=t=>{if($('gzs').textContent!==t)$('gzs').textContent=t},GZON='Guarda il telefono e si vede. Se ti giri si nasconde e torna il gioco.';
 const loadEyes=()=>eyeLib||=(async()=>{
   await new Promise((y,n)=>{const x=el('script',{src:FACE+'dist/face-api.js',integrity:'sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA',crossOrigin:'anonymous'});x.onload=y;x.onerror=()=>{x.remove();n(Error('rete'))};document.head.append(x)});
   await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE+'model'),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE+'model')]);
 })().catch(e=>{eyeLib=null;throw e});
-function eyesOff(){eyeS?.getTracks().forEach(t=>t.stop());eyeS=null;eyeP=0;$('eyev').srcObject=null}
-/* nel gioco la fotocamera va in pausa, non si chiude: così l'iPhone non richiede il permesso a ogni rientro. Dopo 5 minuti si chiude */
-function eyesPause(){if(!eyeP){eyeP=Date.now();eyeS.getTracks().forEach(t=>t.enabled=false)}else if(Date.now()-eyeP>300000)eyesOff()}
-function eyesWake(){eyeP=0;eyeS.getTracks().forEach(t=>t.enabled=true);$('eyev').play().catch(()=>{});eyeAt=Date.now()+1500}
+function eyesOff(){eyeS?.getTracks().forEach(t=>t.stop());eyeS=null;$('eyev').srcObject=null}
+/* fotocamera accesa solo in Chat, Media e Videochiamata: nel gioco, nell'anello e nel PIN si spegne del tutto */
 const eyesWant=()=>gaze&&!eyeStop&&step==='open'&&!tel&&!camera&&!document.hidden;
 async function eyesOn(){
   if(eyeStarting||eyeS)return;eyeStarting=true;eyeT0=Date.now();eyeSay('Accendo lo sguardo…');let m=null;
   try{
     m=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}});await loadEyes();
-    if(!gaze||tel||camera)m.getTracks().forEach(t=>t.stop());else{eyeS=m;eyeP=0;$('eyev').srcObject=m;await $('eyev').play().catch(()=>{});eyeAt=Date.now()+2500;eyeSay(GZON)}
+    if(!eyesWant())m.getTracks().forEach(t=>t.stop());else{eyeS=m;$('eyev').srcObject=m;await $('eyev').play().catch(()=>{});eyeAt=Date.now()+2500;eyeSay(GZON)}
   }catch(e){m?.getTracks().forEach(t=>t.stop());eyeStop=true;eyeSay(e?.message==='rete'||m?'Lo sguardo non si carica. Controlla internet e riprova.':'Permetti la fotocamera per questa pagina, poi tocca di nuovo Sguardo.')}
   eyeStarting=false;
 }
@@ -392,10 +390,9 @@ async function eyesTick(){
     if(gaze&&!eyeStop&&tel?.live&&!document.hidden){ /* in chiamata si usa la videocamera già accesa: si copre lo schermo, la chiamata e la voce continuano */
       const T=tel;if(eyeCam!=='user'||!T.mine?.getVideoTracks()[0]?.enabled)blind(false);
       else{await loadEyes();const y=await looking($('near')),n=Date.now();if(tel===T&&T.live){if(y){eyeAt=n;blind(false)}else if(y===false&&n>grace&&n-eyeAt>1300)blind(true)}}
-    }else if(!eyesWant()){if(eyeS)eyesPause()}
+    }else if(!eyesWant()){if(eyeS)eyesOff()}
     else if(!eyeS)await eyesOn();
     else if(eyeS.getVideoTracks()[0]?.readyState==='ended')eyesOff();
-    else if(eyeP)eyesWake();
     else{
       const y=await looking($('eyev')),n=Date.now();
       if(y&&eyesWant()){eyeAt=n;idle=n;if(hid)unveil()}
@@ -419,7 +416,7 @@ $('cover').onclick=()=>{idle=Date.now();grace=idle+6000;unveil();secs()};
 function fit(){const v=window.visualViewport,r=document.documentElement.style;if(v){r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}}
 fit();if(window.visualViewport)for(const e of['resize','scroll'])visualViewport.addEventListener(e,fit);
 addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT/.test(document.activeElement?.tagName)){scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0;fit()}},80));
-function toGame(){fly(-1);setTimeout(telShow);if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
+function toGame(){eyesOff();fly(-1);setTimeout(telShow);if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
 $('togame').onclick=toGame;
 /* tre tocchi di seguito per entrare; dopo 2 secondi si ricomincia */
 let knocks=0,knockT=0;
