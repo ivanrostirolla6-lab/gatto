@@ -395,7 +395,7 @@ async function eyesTick(){
     else{
       const y=await looking($('eyev')),n=Date.now();
       if(y&&eyesWant()){eyeAt=n;idle=n;if(hid)unveil()}
-      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>6500){eyeAt=n;toGame()}else if(w>1300)veil()}
+      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>4300){eyeAt=n;toGame()}else if(w>1300)veil()}
     }
   }catch{}
   setTimeout(eyesTick,eyeS||tel?.live?300:600);
