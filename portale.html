@@ -85,6 +85,7 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 <div id="hard" role="group" aria-label="Difficoltà"><button type="button" data-d="f" data-l="1–25">Facile</button><button type="button" data-d="m" data-l="26–50">Media</button><button type="button" data-d="h" data-l="51–75">Difficile</button><button type="button" data-d="x" data-l="76–100">Molto difficile</button></div>
 <div id="pickg"><button class="btn" id="g1" type="button" aria-pressed="true">Scintilla</button><button class="btn" id="g2" type="button" aria-pressed="false">Memoria</button></div>
 </section>
+<video id="eyev" autoplay playsinline muted aria-hidden="true" tabindex="-1"></video>
 <section id="tel" hidden aria-label="Videochiamata">
 <video id="far" autoplay playsinline hidden></video><video id="near" autoplay playsinline muted hidden></video>
 <div id="telbox"><div id="telwho" aria-hidden="true"></div><h1 id="telname"></h1><p id="telsay" role="status"></p></div>
@@ -162,11 +163,12 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 /* foto aperta: sfondo e pulsanti di vetro, la foto resta piena */
 .glass#view{--on:#07040f;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}.glass#view::backdrop{background:rgb(var(--c13)/0.40)}.glass#view button:not(.sure,[aria-pressed=true]){background:var(--key);box-shadow:inset 0 0 0 1.5px rgb(var(--c1))}
 #hues{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:12px}#hue{flex:1 1 72px}#hues button{flex:none;width:44px;height:44px;padding:0;background:none;border-radius:50%;display:grid;place-items:center}#hues button::before{content:"";width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b) 48%,var(--c))}#hues [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #fff}
+#gz[aria-pressed=true]{background:#ffd23f;color:#07040f}#gzs{flex:1 1 100%;margin:0;font-size:15px}#gzs:empty{display:none}#tel.blind>*{visibility:hidden}body.blind #sky{z-index:21}#eyev{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 #glass{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:44px}#glass input{flex:1;height:44px;margin:0;accent-color:rgb(var(--c0))}#glass output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #cerr{margin:0 16px;text-align:center}#cerr:empty{display:none}
 </style>
 <div id="modes"><button id="mchat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>Chat</button><button id="mfoto" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg>Media</button><button id="mvideo" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4"/></svg>Videochiamata</button></div>
-<div id="extra" hidden><nav id="tabs" aria-label="Filtri"></nav><div id="tools"><button class="btn" id="key" type="button">Amici e chiavi</button><button class="btn" id="npin" type="button">Cambia PIN</button><button class="btn" id="neon" type="button" hidden>Tastiera neon</button><span id="free"></span></div><div id="hues" role="group" aria-label="Colore"><span id="hue"></span><button type="button" data-c="oro" aria-label="Oro" style="--a:#ffe08a;--b:#d9a441;--c:#c07c2e"></button><button type="button" data-c="aurora" aria-label="Aurora" style="--a:#4dffb8;--b:#1fcfb4;--c:#a07dff"></button><button type="button" data-c="blu" aria-label="Blu" style="--a:#19f5ff;--b:#3f97ff;--c:#6a8cff"></button><button type="button" data-c="viola" aria-label="Viola" style="--a:#f29bff;--b:#b45cff;--c:#ff5fb8"></button><button type="button" data-c="rosso" aria-label="Rosso" style="--a:#ff6052;--b:#ff2d46;--c:#ff3d7f"></button><button type="button" data-c="argento" aria-label="Argento" style="--a:#f4f7fc;--b:#aeb8c8;--c:#8491a8"></button></div><label id="glass">Opacità<input id="op" type="range" min="25" max="100" step="25"><output id="opv" for="op"></output></label></div>
+<div id="extra" hidden><nav id="tabs" aria-label="Filtri"></nav><div id="tools"><button class="btn" id="key" type="button">Amici e chiavi</button><button class="btn" id="npin" type="button">Cambia PIN</button><button class="btn" id="neon" type="button" hidden>Tastiera neon</button><button class="btn" id="gz" type="button" aria-pressed="false">Sguardo</button><p id="gzs" role="status"></p><span id="free"></span></div><div id="hues" role="group" aria-label="Colore"><span id="hue"></span><button type="button" data-c="oro" aria-label="Oro" style="--a:#ffe08a;--b:#d9a441;--c:#c07c2e"></button><button type="button" data-c="aurora" aria-label="Aurora" style="--a:#4dffb8;--b:#1fcfb4;--c:#a07dff"></button><button type="button" data-c="blu" aria-label="Blu" style="--a:#19f5ff;--b:#3f97ff;--c:#6a8cff"></button><button type="button" data-c="viola" aria-label="Viola" style="--a:#f29bff;--b:#b45cff;--c:#ff5fb8"></button><button type="button" data-c="rosso" aria-label="Rosso" style="--a:#ff6052;--b:#ff2d46;--c:#ff3d7f"></button><button type="button" data-c="argento" aria-label="Argento" style="--a:#f4f7fc;--b:#aeb8c8;--c:#8491a8"></button></div><label id="glass">Opacità<input id="op" type="range" min="25" max="100" step="25"><output id="opv" for="op"></output></label></div>
 <div id="stage"><p id="empty" hidden></p><div id="rail3" tabindex="0" aria-label="Foto e video"></div><p id="cap3"></p></div>
 <div id="chat"><div id="log" aria-live="polite"></div><p id="invp" hidden style="text-align:center;margin:6px 16px"><button class="btn" id="inv" type="button"></button></p><p id="cerr" role="alert"></p><div id="gifs" hidden></div><form id="write"><button id="gif" type="button" aria-expanded="false">GIF</button><input id="txt" maxlength="2000" autocomplete="off" aria-label="Messaggio" placeholder="Scrivi un messaggio"><button type="submit" aria-label="Invia"><svg viewBox="0 0 24 24"><path d="M3 3l19 9-19 9 3-7.500 9-1.500-9-1.500z"/></svg></button></form><div id="kb" role="group" aria-label="Tastiera" hidden></div></div>
 <div id="vid"><div id="callee" aria-hidden="true"></div><button id="dialv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/></svg><span id="dialt"></span></button><p id="vsay" role="status"></p></div>
@@ -358,12 +360,57 @@ $('play').addEventListener('pointerdown',e=>{if(e.target.closest('button'))retur
 $('field').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit(e)}});
 $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
+/* sguardo: finché il viso guarda il telefono si vede; se si gira resta il cielo, poi torna il gioco. La fotocamera davanti è letta solo qui dentro: niente viene salvato o mandato */
+const FACE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let gaze=false,eyeS=null,eyeLib=null,eyeStarting=false,eyeStop=false,eyeAt=0,grace=0;
+const eyeSay=t=>{if($('gzs').textContent!==t)$('gzs').textContent=t},GZON='Guarda il telefono e si vede. Se ti giri si nasconde e torna il gioco.';
+const loadEyes=()=>eyeLib||=(async()=>{
+  await new Promise((y,n)=>{const x=el('script',{src:FACE+'dist/face-api.js',integrity:'sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA',crossOrigin:'anonymous'});x.onload=y;x.onerror=()=>{x.remove();n(Error('rete'))};document.head.append(x)});
+  await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE+'model'),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE+'model')]);
+})().catch(e=>{eyeLib=null;throw e});
+function eyesOff(){eyeS?.getTracks().forEach(t=>t.stop());eyeS=null;$('eyev').srcObject=null}
+const eyesWant=()=>gaze&&!eyeStop&&step==='open'&&!tel&&!camera&&!document.hidden;
+async function eyesOn(){
+  if(eyeStarting||eyeS)return;eyeStarting=true;eyeSay('Accendo lo sguardo…');let m=null;
+  try{
+    m=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}});await loadEyes();
+    if(!eyesWant())m.getTracks().forEach(t=>t.stop());else{eyeS=m;$('eyev').srcObject=m;await $('eyev').play().catch(()=>{});eyeAt=Date.now()+2500;eyeSay(GZON)}
+  }catch(e){m?.getTracks().forEach(t=>t.stop());eyeStop=true;eyeSay(e?.message==='rete'||m?'Lo sguardo non si carica. Controlla internet e riprova.':'Permetti la fotocamera per questa pagina, poi tocca di nuovo Sguardo.')}
+  eyeStarting=false;
+}
+/* vero se il viso è rivolto al telefono: il naso sta circa a metà tra i due lati del viso */
+async function looking(v){
+  if(v.readyState<2||!v.videoWidth)return null;
+  const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.35})).withFaceLandmarks(true);if(!r)return false;
+  const P=r.landmarks.positions,a=P[30].x-P[0].x,b=P[16].x-P[30].x,k=a/(a+b);return k>.25&&k<.75;
+}
+async function eyesTick(){
+  try{
+    if(gaze&&!eyeStop&&tel?.live&&!document.hidden){ /* in chiamata si usa la videocamera già accesa: si copre lo schermo, la chiamata e la voce continuano */
+      const T=tel;if(eyeCam!=='user'||!T.mine?.getVideoTracks()[0]?.enabled)blind(false);
+      else{await loadEyes();const y=await looking($('near')),n=Date.now();if(tel===T&&T.live){if(y){eyeAt=n;blind(false)}else if(y===false&&n>grace&&n-eyeAt>1300)blind(true)}}
+    }else if(!eyesWant()){if(eyeS)eyesOff()}
+    else if(!eyeS)await eyesOn();
+    else if(eyeS.getVideoTracks()[0]?.readyState==='ended')eyesOff();
+    else{
+      const y=await looking($('eyev')),n=Date.now();
+      if(y&&eyesWant()){eyeAt=n;idle=n;if(hid)unveil()}
+      else if(y===false&&eyesWant()&&n>grace&&!busy){const w=n-eyeAt;if(w>6500){eyeAt=n;toGame()}else if(w>1300)veil()}
+    }
+  }catch{}
+  setTimeout(eyesTick,eyeS||tel?.live?300:600);
+}
+function blind(v){$('tel').classList.toggle('blind',v);document.body.classList.toggle('blind',v)}
+$('tel').addEventListener('click',()=>{if($('tel').classList.contains('blind')){grace=Date.now()+6000;blind(false)}});
+function gazeSet(v){gaze=v;eyeStop=false;mem('portale-sguardo',v?'si':'no');$('gz').setAttribute('aria-pressed',v);$('gz').textContent=v?'Sguardo acceso':'Sguardo';if(!v){eyesOff();eyeSay('')}}
+$('gz').onclick=()=>{if(gaze&&!eyeStop)return gazeSet(false);if(!navigator.mediaDevices?.getUserMedia)return eyeSay('Questo browser non può usare la fotocamera qui.');gazeSet(true)};
+for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>grace=Math.max(grace,Date.now()+3000),{passive:true,capture:true});
 /* nascosto dopo 15 secondi fermi; dopo 20 torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
 function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd','rmv'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
 function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
 function veilMark(){if(hid)$('cover').className=ringer&&!tel?'call':waiting>0?'msg':''}
-$('cover').onclick=()=>{idle=Date.now();unveil();secs()};
+$('cover').onclick=()=>{idle=Date.now();grace=idle+6000;unveil();secs()};
 /* spazio visibile: segue la tastiera del telefono e rimette la pagina al suo posto quando si chiude */
 function fit(){const v=window.visualViewport,r=document.documentElement.style;if(v){r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')}}
 fit();if(window.visualViewport)for(const e of['resize','scroll'])visualViewport.addEventListener(e,fit);
@@ -451,7 +498,7 @@ for(const e of['pointerdown','pointermove','touchmove','wheel','keydown','input'
 setInterval(()=>{
   if(step==='game'||document.hidden)return;
   if(gift||step!=='open'&&(pin===undefined||testing))return void(idle=Date.now());
-  if(busy||camera||[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)){idle=Date.now();return secs()}
+  if(busy||camera||[...document.querySelectorAll('video')].some(v=>v.id!=='eyev'&&!v.paused&&!v.ended)){idle=Date.now();return secs()}
   secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open'||still>limit_())toGame();else veil()}
 },250);
 
@@ -560,7 +607,7 @@ async function add(list){
   busy=false;document.body.classList.remove('busy');space();setTimeout(share,0);
   say((quiet?'Un video è rimasto senza audio. ':'')+(bad.length?'Problemi: '+bad.join('; '):''));
 }
-for(const[b,i]of[['snap','fshot'],['pickf','file']]){$(b).onclick=()=>{if(busy)return;camera=true;$(i).click()};$(i).onchange=e=>{camera=false;add(e.target.files);e.target.value=''};$(i).addEventListener('cancel',()=>camera=false)}
+for(const[b,i]of[['snap','fshot'],['pickf','file']]){$(b).onclick=()=>{if(busy)return;eyesOff();camera=true;$(i).click()};$(i).onchange=e=>{camera=false;add(e.target.files);e.target.value=''};$(i).addEventListener('cancel',()=>camera=false)}
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
 
 /* schermo intero */
@@ -678,7 +725,7 @@ const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478'
 let tel=null,ringer=null,eyeCam='user',lens=0; /* tel: chiamata in corso; ringer: chi sta chiamando */
 const tsay=t=>$('telsay').textContent=t,vsend=(l,t,c,d)=>tell(l,{k:'v',t,c,d}),film=f=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});
 function telShow(){
-  const w=tel||(step==='open'&&!hid?ringer:null),live=!!tel?.live;dotNow();veilMark();
+  const w=tel||(step==='open'&&!hid?ringer:null),live=!!tel?.live;if(!live)blind(false);dotNow();veilMark();
   $('tel').hidden=!w;$('telin').hidden=!!tel||!w;$('telbar').hidden=!tel?.mine;$('near').hidden=!tel?.mine;$('far').hidden=!live;$('telbox').hidden=live;
   if(w){const n=pals.find(p=>p.id===w.id)?.name||'Amico';$('telname').textContent=n;$('telwho').textContent=ini(n)}
   if(!tel&&w)tsay('ti videochiama');
@@ -695,7 +742,7 @@ function telEnd(t,quiet){
   if(T.pc){T.pc.ontrack=T.pc.onconnectionstatechange=null;T.pc.close()}T.mine?.getTracks().forEach(x=>x.stop());$('far').srcObject=$('near').srcObject=null;$('telnet').textContent='';
   for(const b of['tmic','tcam'])$(b).setAttribute('aria-pressed',false);T.wake?.release?.().catch(()=>{});idle=Date.now();telShow();if(t){$('vsay').textContent=t;if(step==='open'&&!$('open').classList.contains('call'))mode('video'),$('vsay').textContent=t}
 }
-$('dialv').onclick=async()=>{
+$('dialv').onclick=async()=>{eyesOff();
   const p=pal(),l=p&&links[p.id];if(tel||!p)return;if(!l?.ck)return void($('vsay').textContent='Mi sto collegando. Riprova tra un attimo.');
   if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return void($('vsay').textContent='Questo browser non può videochiamare. Apri Portale in Safari o Chrome.');
   if(ringer?.id===p.id)return $('telyes').onclick();
@@ -703,7 +750,7 @@ $('dialv').onclick=async()=>{
   if(!await open3(T))return;tsay(here?'Sto chiamando…':p.name+' non è su Portale. Gli lascio un avviso in chat e continuo a chiamare.');
   if(!here)post({t:'Ti sto videochiamando.'});const go=()=>vsend(l,'ring',T.c);go();T.iv=setInterval(go,2500);T.to=setTimeout(()=>tel===T&&telEnd(p.name+' non ha risposto.'),60000);
 };
-$('telyes').onclick=async()=>{
+$('telyes').onclick=async()=>{eyesOff();
   const r=ringer;if(!r||tel)return;ringer=null;const T=tel={id:r.id,l:r.l,c:r.c};tsay('Apro la videocamera…');telShow();if(!await open3(T))return;
   tsay('Mi collego…');const go=()=>vsend(T.l,'yes',T.c);go();T.iv=setInterval(go,2500);T.to=setTimeout(()=>tel===T&&!T.live&&telEnd(NONET),35000);
 };
@@ -1172,7 +1219,7 @@ function who(r){
 }
 
 
-say('');start('g1');size_();if(!calm_)requestAnimationFrame(skyRun);if(probe)check();else (async()=>{
+gazeSet(mem('portale-sguardo')==='si');eyesTick();say('');start('g1');size_();if(!calm_)requestAnimationFrame(skyRun);if(probe)check();else (async()=>{
   if(gift)ring();
   const use=n=>LOCAL.use(n).catch(()=>null);
   let d;[d,assets]=await Promise.all([use('db'),use('assets')]);db=d;
