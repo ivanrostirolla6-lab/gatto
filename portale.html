@@ -56,6 +56,14 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 #enter{width:110px;height:64px;margin:-6px -8px -6px 0;color:transparent;background:none;box-shadow:none;cursor:default}
 .lamp{cursor:pointer;opacity:.38;transition:opacity .08s}.lamp.on{opacity:1}.lamp.on circle:first-child{opacity:.45}.lamp circle:first-child{opacity:0}
 .lost #ringg{stroke:var(--lost)}
+/* videochiamata: resta dentro Portale, sopra a tutto */
+#tel{position:fixed;inset:0;z-index:20;background:radial-gradient(90vw 60vh at 0 0,rgb(var(--c11)),transparent),radial-gradient(90vw 60vh at 100% 100%,rgb(var(--c12)),transparent),rgb(var(--c13));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#far{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}#near{position:absolute;z-index:2;right:14px;top:max(14px,env(safe-area-inset-top));width:29vw;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:22px;border:2px solid rgb(var(--c0));background:#000}#near.mir{transform:scaleX(-1)}
+#telwho{position:relative;display:grid;place-items:center;width:min(38vw,156px);aspect-ratio:1;margin:0 auto 60px;border-radius:50%;background:rgb(var(--c7));box-shadow:inset 0 0 0 3px rgb(var(--c0)),0 0 40px rgb(var(--c6)/.5);font-weight:700;font-size:68px;line-height:1}#telwho::before,#telwho::after{content:"";position:absolute;inset:-20px;border-radius:50%;border:2px solid rgb(var(--c1)/.6);animation:wait 1.8s ease-in-out infinite}#telwho::after{inset:-42px;animation-delay:.3s}
+#telsay{margin:10px 0 90px;min-height:28px;max-width:30ch}#telnet{position:absolute;z-index:2;left:14px;top:max(14px,env(safe-area-inset-top));margin:0;padding:6px 12px;border-radius:12px;background:#000a}#telnet:empty{display:none}
+#telin,#telbar{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:14px 14px max(24px,env(safe-area-inset-bottom))}#tel button{flex:1 1 0;max-width:170px;min-height:60px;padding:0 4px;border-radius:30px;font-weight:700;background:rgb(var(--c7)/.88);box-shadow:inset 0 0 0 2px rgb(var(--c1))}#telbar button{max-width:110px}#tel [aria-pressed=true]{background:#fff;color:#07040f}#tel #telyes{background:#35e06f;color:#07040f;box-shadow:none}#tel :is(#telno,#tend){background:#ff4d63;color:#07040f;box-shadow:none}
+#tring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#35e06f;animation:kp 1s ease-in-out infinite}#tring svg{width:24px;fill:#07040f}
+@media (orientation:landscape) and (max-height:560px){#telwho{width:84px;font-size:38px;margin-bottom:40px}#telwho::before{inset:-10px}#telwho::after{inset:-20px}#telsay{margin-bottom:70px}#near{width:16vw}}
 /* il portale: stelle dal centro dell'anello, volo quando si entra o si esce */
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .flyin :is(#play,#gate,#open){animation:flyin .6s cubic-bezier(.2,.8,.3,1)}.flyout :is(#play,#gate,#open){animation:flyout .6s cubic-bezier(.2,.8,.3,1)}
@@ -65,11 +73,18 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 </style>
 <canvas id="sky" aria-hidden="true"></canvas>
 <section id="play">
-<header><h1 id="gname">Portale</h1><span id="on" role="img" aria-label="Nessun amico online" class="no"></span><span id="star" role="status" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5.200 11.500 12.500 1.400-9.300 8.500 2.600 12.300L20 29.500 9 35.700l2.600-12.300-9.300-8.500 12.500-1.400z" fill="#ffd23f"/></svg><b></b></span><button class="btn" id="enter" type="button" aria-label="Portale, tocca 3 volte">Portale</button></header>
+<header><h1 id="gname">Portale</h1><span id="on" role="img" aria-label="Nessun amico online" class="no"></span><span id="star" role="status" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5.200 11.500 12.500 1.400-9.300 8.500 2.600 12.300L20 29.500 9 35.700l2.600-12.300-9.300-8.500 12.500-1.400z" fill="#ffd23f"/></svg><b></b></span><span id="tring" role="img" aria-label="Chiamata in arrivo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/></svg></span><button class="btn" id="enter" type="button" aria-label="Portale, tocca 3 volte">Portale</button></header>
 <div id="field" role="button" tabindex="0"><svg viewBox="0 0 400 400" aria-hidden="true"></svg><span id="pts">0</span></div>
 <p id="gsay" role="status"></p><div id="rec"><button id="lless" type="button" aria-label="Livello precedente">‹</button><span id="lnow"></span><button id="lmore" type="button" aria-label="Livello successivo">›</button></div>
 <div id="hard" role="group" aria-label="Difficoltà"><button type="button" data-d="f" data-l="1–25">Facile</button><button type="button" data-d="m" data-l="26–50">Media</button><button type="button" data-d="h" data-l="51–75">Difficile</button><button type="button" data-d="x" data-l="76–100">Molto difficile</button></div>
 <div id="pickg"><button class="btn" id="g1" type="button" aria-pressed="true">Scintilla</button><button class="btn" id="g2" type="button" aria-pressed="false">Memoria</button></div>
+</section>
+<section id="tel" hidden aria-label="Videochiamata">
+<video id="far" autoplay playsinline hidden></video><video id="near" autoplay playsinline muted hidden></video>
+<div id="telbox"><div id="telwho" aria-hidden="true"></div><h1 id="telname"></h1><p id="telsay" role="status"></p></div>
+<p id="telnet" role="status"></p>
+<div id="telin" hidden><button id="telno" type="button">Rifiuta</button><button id="telyes" type="button">Rispondi</button></div>
+<div id="telbar" hidden><button id="tmic" type="button" aria-pressed="false">Muto</button><button id="tcam" type="button" aria-pressed="false">Video</button><button id="tflip" type="button">Gira</button><button id="tend" type="button">Chiudi</button></div>
 </section>
 <section id="gate" hidden><span id="gsecs" aria-hidden="true"></span>
 <h1 id="ttl">Portale</h1>
@@ -114,7 +129,7 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 .call :is(#stage,#deck,#msg){display:none!important}#vid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:16px 16px 60px;text-align:center}
 #callee{position:relative;display:grid;place-items:center;width:min(38vw,156px);aspect-ratio:1;margin:44px 0 52px;border-radius:50%;background:var(--deep);box-shadow:inset 0 0 0 3px rgb(var(--c0)),0 0 40px rgb(var(--c6)/0.50);font-weight:700;font-size:68px;line-height:1}#callee svg{width:76px;fill:#fff}
 #callee::before,#callee::after{content:"";position:absolute;inset:-20px;border-radius:50%;border:2px solid rgb(var(--c1)/0.60);animation:wait 2.8s ease-in-out infinite}#callee::after{inset:-42px;border-color:rgb(var(--c2)/0.35);animation-delay:.35s}@keyframes wait{50%{transform:scale(1.07);opacity:.45}}
-#dialv{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:330px;min-height:64px;border-radius:32px;background:var(--holo);color:var(--on);box-shadow:0 0 30px rgb(var(--c6)/0.50);font-weight:700;font-size:21px;line-height:1.15;text-decoration:none;padding:10px 24px;overflow-wrap:anywhere}#dialv:active{transform:scale(.97)}#dialv:not([href]){opacity:.5}#dialv svg{flex:none;width:32px;fill:var(--on)}#vid p{margin:0;max-width:30ch}.glass #dialv{box-shadow:inset 0 0 0 3px rgb(var(--c0)/0.69),0 0 40px rgb(var(--c6)/0.31)}
+#dialv{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:330px;min-height:64px;border-radius:32px;background:var(--holo);color:var(--on);box-shadow:0 0 30px rgb(var(--c6)/0.50);font-weight:700;font-size:21px;line-height:1.15;text-decoration:none;padding:10px 24px;overflow-wrap:anywhere}#dialv:active{transform:scale(.97)}#dialv:disabled{opacity:.5}#dialv svg{flex:none;width:32px;fill:var(--on)}#vid p{margin:0;max-width:30ch}.glass #dialv{box-shadow:inset 0 0 0 3px rgb(var(--c0)/0.69),0 0 40px rgb(var(--c6)/0.31)}
 #log{flex:1;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:6px}#log>:first-child{margin-top:auto}
 #log p{margin:auto!important;text-align:center;max-width:30ch;font-size:19px}#log b{align-self:center;font-size:14px;margin:8px 0}
 #log .row{flex:none;margin:0;gap:4px;align-items:center;max-width:92%;align-self:flex-start}#log .row.my{align-self:flex-end;flex-direction:row-reverse}
@@ -147,7 +162,7 @@ h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:700;margin:0;over
 <div id="extra" hidden><nav id="tabs" aria-label="Filtri"></nav><div id="tools"><button class="btn" id="key" type="button">Amici e chiavi</button><button class="btn" id="npin" type="button">Cambia PIN</button><button class="btn" id="neon" type="button" hidden>Tastiera neon</button><span id="free"></span></div><div id="hues" role="group" aria-label="Colore"><span id="hue"></span><button type="button" data-c="oro" aria-label="Oro" style="--a:#ffe08a;--b:#d9a441;--c:#c07c2e"></button><button type="button" data-c="aurora" aria-label="Aurora" style="--a:#4dffb8;--b:#1fcfb4;--c:#a07dff"></button><button type="button" data-c="blu" aria-label="Blu" style="--a:#19f5ff;--b:#3f97ff;--c:#6a8cff"></button><button type="button" data-c="viola" aria-label="Viola" style="--a:#f29bff;--b:#b45cff;--c:#ff5fb8"></button><button type="button" data-c="rosso" aria-label="Rosso" style="--a:#ff6052;--b:#ff2d46;--c:#ff3d7f"></button><button type="button" data-c="argento" aria-label="Argento" style="--a:#f4f7fc;--b:#aeb8c8;--c:#8491a8"></button></div><label id="glass">Opacità<input id="op" type="range" min="25" max="100" step="25"><output id="opv" for="op"></output></label></div>
 <div id="stage"><p id="empty" hidden></p><div id="rail3" tabindex="0" aria-label="Foto e video"></div><p id="cap3"></p></div>
 <div id="chat"><div id="log" aria-live="polite"></div><p id="invp" hidden style="text-align:center;margin:6px 16px"><button class="btn" id="inv" type="button"></button></p><p id="cerr" role="alert"></p><div id="gifs" hidden></div><form id="write"><button id="gif" type="button" aria-expanded="false">GIF</button><input id="txt" maxlength="2000" autocomplete="off" aria-label="Messaggio" placeholder="Scrivi un messaggio"><button type="submit" aria-label="Invia"><svg viewBox="0 0 24 24"><path d="M3 3l19 9-19 9 3-7.500 9-1.500-9-1.500z"/></svg></button></form><div id="kb" role="group" aria-label="Tastiera" hidden></div></div>
-<div id="vid"><div id="callee" aria-hidden="true"></div><a id="dialv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/></svg><span id="dialt"></span></a><p id="vsay" role="status"></p></div>
+<div id="vid"><div id="callee" aria-hidden="true"></div><button id="dialv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/></svg><span id="dialt"></span></button><p id="vsay" role="status"></p></div>
 <p id="msg" role="status"></p>
 <div id="deck"><span></span><button id="snap" type="button" aria-label="Scatta una foto o registra un video"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="h2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="rgb(var(--c0))"/><stop offset=".5" stop-color="rgb(var(--c1))"/><stop offset="1" stop-color="rgb(var(--c2))"/></linearGradient></defs><circle cx="200" cy="200" r="188" fill="none" stroke="url(#h2)" stroke-width="20"/><g class="r2" fill="none" stroke="rgb(var(--c0))" stroke-width="24" stroke-linecap="round"><path d="M200 48a152 152 0 0 1 132 76"/><path d="M200 352a152 152 0 0 1-132-76" stroke="rgb(var(--c2))"/></g><circle cx="200" cy="200" r="112" fill="#fff"/><g transform="translate(-17 0)"><path d="M136 172h20l10-15h34l10 15h20v66H136z" fill="rgb(var(--c13))"/><circle cx="183" cy="204" r="19" fill="#fff"/><path d="M238 196l32-18v52l-32-18z" fill="rgb(var(--c13))"/></g></svg></button><button class="btn" id="pickf" type="button">Galleria</button></div>
 </main>
@@ -332,7 +347,7 @@ $('play').addEventListener('pointerdown',e=>{if(e.target.closest('button'))retur
 $('field').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hit(e)}});
 $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
-function toGame(){fly(-1);if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
+function toGame(){fly(-1);setTimeout(telShow);if(step!=='ring')go_('ring');step='game';space_='';$('gate').hidden=true;$('play').hidden=false;start(game);bell();scrollTo(0,0)}
 $('togame').onclick=toGame;
 /* tre tocchi di seguito per entrare; dopo 2 secondi si ricomincia */
 let knocks=0,knockT=0;
@@ -374,6 +389,7 @@ function reveal(){
   go_('open');fly(1);code=first='';say('');const add_=space_==='new',p=pal();draw();
   if(add_)askKey();else if(p&&!keys()[p.id])askKey(p);
   $('txt').value=drafts[who_()]||'';idle=Date.now();secs();if(p)mode('chat'); /* dopo il PIN si apre prima la chat */
+  telShow();
 }
 let testing=false;
 async function press(k){
@@ -399,7 +415,7 @@ $('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 30 secondi fermi invece
 $('more').onclick=()=>{const h=$('extra').hidden=!$('extra').hidden;$('more').setAttribute('aria-expanded',!h)};
 const IDLE=30000,drafts={};
 let camera=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&step!=='ring'&&step!=='game'&&Date.now()-away>IDLE)ring()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>IDLE)ring()});
 /* dopo 30 secondi senza toccare nulla si torna all'anello; non mentre carica, con la fotocamera aperta o con un video in corso */
 let idle=Date.now();
 /* 30 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
@@ -621,17 +637,85 @@ function mode(m){
 $('mchat').onclick=()=>mode('chat');
 $('mfoto').onclick=()=>mode('foto');
 $('mvideo').onclick=()=>mode('video');
-/* videochiamata: qui dentro due telefoni non possono collegarsi in diretta, quindi si apre una pagina esterna; il codice è ricavato dalla chiave, non è la chiave */
-const VIDEO='https://ivanrostirolla6-lab.github.io/gatto/portale-video.html',CALL='Ti aspetto in videochiamata. Tocca Videochiamata per entrare.';
-async function ready4(){
-  const id=who_(),k=secret(id),a=$('dialv');if(!pal())$('callee').innerHTML=PEOPLE;else $('callee').textContent=ini(pal().name);a.removeAttribute('href');$('dialt').textContent='Chiama '+(pal()?.name||'');$('vsay').textContent='';
-  if(!k)return void($('vsay').textContent='Prima scrivi la chiave.');
-  const c=[...new Uint8Array(await bits(k,enc.encode('portale-video'),250000))].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(who_()!==id||step!=='open')return;a.href=VIDEO+'#v-'+c;$('vsay').textContent='Si apre una pagina a parte. Vi vedete quando entrate tutti e due.';
+/* videochiamata privata: niente pagine o link a parte. Gli accordi passano cifrati con la chiave dei due amici, poi immagini e voce vanno dirette da un telefono all'altro (WebRTC, cifrato) */
+function ready4(){
+  const p=pal(),k=secret(who_());if(!p)$('callee').innerHTML=PEOPLE;else $('callee').textContent=ini(p.name);
+  $('dialt').textContent='Chiama '+(p?.name||'');$('dialv').disabled=!k;$('vsay').textContent=k?'Resta qui dentro, solo tra voi due.':'Prima scrivi la chiave.';
+}
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],over=new Set();
+let tel=null,ringer=null,eyeCam='user',lens=0; /* tel: chiamata in corso; ringer: chi sta chiamando */
+const tsay=t=>$('telsay').textContent=t,vsend=(l,t,c,d)=>tell(l,{k:'v',t,c,d}),film=f=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});
+function telShow(){
+  const w=tel||(step==='open'?ringer:null),live=!!tel?.live;$('tring').hidden=!ringer||!!tel;
+  $('tel').hidden=!w;$('telin').hidden=!!tel||!w;$('telbar').hidden=!tel?.mine;$('near').hidden=!tel?.mine;$('far').hidden=!live;$('telbox').hidden=live;
+  if(w){const n=pals.find(p=>p.id===w.id)?.name||'Amico';$('telname').textContent=n;$('telwho').textContent=ini(n)}
+  if(!tel&&w)tsay('ti videochiama');
+}
+function trill(){if(sound?.state!=='running')return;[[740,0],[988,.16],[740,.32],[988,.48]].forEach(([f,t])=>{const o=sound.createOscillator(),g=sound.createGain(),a=sound.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.16,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+.15);o.connect(g).connect(sound.destination);o.start(a);o.stop(a+.16)})}
+setInterval(()=>{if(ringer&&Date.now()-ringer.at>9000){ringer=null;telShow()}if(ringer&&!tel&&!document.hidden)trill()},2300);
+async function open3(T){ /* accende la videocamera; falso se manca il permesso o se intanto si è chiuso */
+  const w=++lens;let m;try{m=await film('user')}catch{if(tel===T)telEnd('Permetti videocamera e microfono per questa pagina, poi riprova.');return false}
+  if(tel!==T||w!==lens){m.getTracks().forEach(t=>t.stop());return false}
+  eyeCam='user';T.mine=m;$('near').srcObject=m;$('near').className='mir';telShow();return true;
+}
+function telEnd(t,quiet){
+  const T=tel;if(!T)return;tel=null;lens++;over.add(T.c);clearInterval(T.iv);clearTimeout(T.to);if(!quiet)for(let i=0;i<3;i++)setTimeout(()=>vsend(T.l,'bye',T.c),i*700);
+  if(T.pc){T.pc.ontrack=T.pc.onconnectionstatechange=null;T.pc.close()}T.mine?.getTracks().forEach(x=>x.stop());$('far').srcObject=$('near').srcObject=null;$('telnet').textContent='';
+  for(const b of['tmic','tcam'])$(b).setAttribute('aria-pressed',false);T.wake?.release?.().catch(()=>{});idle=Date.now();telShow();if(t){$('vsay').textContent=t;if(step==='open'&&!$('open').classList.contains('call'))mode('video'),$('vsay').textContent=t}
 }
 $('dialv').onclick=async()=>{
-  const id=who_();if(!$('dialv').href||(msgs[id]||[]).some(m=>m.t===CALL&&Date.now()-m.at<180000))return;
-  if(!await post({t:CALL}))$('vsay').textContent='Avvisa tu il tuo amico: il messaggio in chat non è partito.';
+  const p=pal(),l=p&&links[p.id];if(tel||!p)return;if(!l?.ck)return void($('vsay').textContent='Mi sto collegando. Riprova tra un attimo.');
+  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return void($('vsay').textContent='Questo browser non può videochiamare. Apri Portale in Safari o Chrome.');
+  if(ringer?.id===p.id)return $('telyes').onclick();
+  const T=tel={id:p.id,l,c:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),out:true},here=online(p.id);tsay('Apro la videocamera…');telShow();
+  if(!await open3(T))return;tsay(here?'Sto chiamando…':p.name+' non è su Portale. Gli lascio un avviso in chat e continuo a chiamare.');
+  if(!here)post({t:'Ti sto videochiamando.'});const go=()=>vsend(l,'ring',T.c);go();T.iv=setInterval(go,2500);T.to=setTimeout(()=>tel===T&&telEnd(p.name+' non ha risposto.'),60000);
+};
+$('telyes').onclick=async()=>{
+  const r=ringer;if(!r||tel)return;ringer=null;const T=tel={id:r.id,l:r.l,c:r.c};tsay('Apro la videocamera…');telShow();if(!await open3(T))return;
+  tsay('Mi collego…');const go=()=>vsend(T.l,'yes',T.c);go();T.iv=setInterval(go,2500);T.to=setTimeout(()=>tel===T&&!T.live&&telEnd(NONET),35000);
+};
+$('telno').onclick=()=>{const r=ringer;if(!r)return;ringer=null;over.add(r.c);vsend(r.l,'no',r.c);telShow()};
+$('tend').onclick=()=>telEnd('Chiamata chiusa.');
+const NONET='Le due reti non si collegano. Provate tutti e due con il Wi-Fi.',gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,2500)});
+function wire(T){
+  const pc=T.pc=new RTCPeerConnection({iceServers:ICE});for(const t of T.mine.getTracks())pc.addTrack(t,T.mine);
+  pc.ontrack=e=>{const v=$('far');if(v.srcObject!==e.streams[0]){v.srcObject=e.streams[0];v.play().catch(()=>{})}};
+  pc.onconnectionstatechange=()=>{
+    if(tel!==T)return;const c=pc.connectionState;
+    if(c==='connected'){T.live=true;clearInterval(T.iv);clearTimeout(T.to);$('telnet').textContent='';telShow();$('far').play().catch(()=>{});navigator.wakeLock?.request('screen').then(w=>tel===T?T.wake=w:w.release()).catch(()=>{})}
+    else if(c==='disconnected'){$('telnet').textContent='Rete debole…';clearTimeout(T.to);T.to=setTimeout(()=>tel===T&&telEnd('La rete è caduta.'),12000)}
+    else if(c==='failed')telEnd(T.live?'La rete è caduta.':NONET);
+  };
+  return pc;
+}
+async function telHear(l,o){
+  if(typeof o.c!=='string'||!/^[0-9a-f]{16}$/.test(o.c))return;const T=tel?.c===o.c&&tel.l===l?tel:null;
+  if(o.t==='ring'){
+    if(over.has(o.c)||T)return;if(tel){if(tel.out&&tel.l===l&&!tel.pc&&o.c<tel.c){telEnd('',true);ringer={id:l.id,l,c:o.c,at:Date.now()};return $('telyes').onclick()}return tel.l===l?undefined:vsend(l,'busy',o.c)}
+    const neu=ringer?.c!==o.c;if(ringer&&neu&&ringer.l!==l)return vsend(l,'busy',o.c);ringer={id:l.id,l,c:o.c,at:Date.now()};if(neu){telShow();trill()}return;
+  }
+  if(o.t==='bye'){over.add(o.c);if(ringer?.c===o.c){ringer=null;telShow()}else if(T)telEnd('Il tuo amico ha chiuso.',true);return}
+  if(!T)return;
+  try{
+    if(o.t==='no'&&T.out&&!T.pc)telEnd('Il tuo amico non può rispondere adesso.',true);
+    else if(o.t==='busy'&&T.out&&!T.pc)telEnd('Il tuo amico è in un’altra chiamata.',true);
+    else if(o.t==='yes'&&T.out&&!T.pc&&T.mine){
+      clearInterval(T.iv);clearTimeout(T.to);tsay('Mi collego…');T.to=setTimeout(()=>tel===T&&!T.live&&telEnd(NONET),35000);const pc=wire(T);
+      await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(tel!==T)return;const go=()=>vsend(l,'offer',T.c,pc.localDescription.sdp);go();T.iv=setInterval(go,3500);
+    }else if(o.t==='offer'&&!T.out&&typeof o.d==='string'){
+      if(T.pc)return void(T.ans&&vsend(l,'ans',T.c,T.ans));if(!T.mine)return;clearInterval(T.iv);const pc=wire(T);
+      await pc.setRemoteDescription({type:'offer',sdp:o.d});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);if(tel!==T)return;T.ans=pc.localDescription.sdp;vsend(l,'ans',T.c,T.ans);
+    }else if(o.t==='ans'&&T.out&&T.pc&&!T.done&&typeof o.d==='string'){T.done=true;clearInterval(T.iv);await T.pc.setRemoteDescription({type:'answer',sdp:o.d})}
+  }catch{if(tel===T&&!T.live)telEnd('Chiamata non riuscita. Riprova.')}
+}
+for(const[b,k]of[['tmic','audio'],['tcam','video']])$(b).onclick=()=>{const t=tel?.mine?.getTracks().find(t=>t.kind===k);if(t){t.enabled=!t.enabled;$(b).setAttribute('aria-pressed',!t.enabled)}};
+$('tflip').onclick=async()=>{
+  const T=tel,old=T?.mine?.getVideoTracks()[0];if(!old)return;$('tflip').disabled=true;const was=old.enabled,want=eyeCam==='user'?'environment':'user',get=f=>navigator.mediaDevices.getUserMedia({video:{facingMode:f,width:{ideal:960},height:{ideal:720}}});old.stop(); /* l'iPhone apre una sola videocamera alla volta */
+  let m,f=want;try{m=await get(want)}catch{f=eyeCam;m=await get(eyeCam).catch(()=>null)}
+  if(m&&tel!==T)m.getTracks().forEach(t=>t.stop());
+  else if(m){const t=m.getVideoTracks()[0];t.enabled=was;eyeCam=f;T.mine.removeTrack(old);T.mine.addTrack(t);$('near').srcObject=T.mine;$('near').className=f==='user'?'mir':'';await T.pc?.getSenders().find(x=>x.track===old||x.track?.kind==='video')?.replaceTrack(t).catch(()=>{})}
+  $('tflip').disabled=false;
 };
 async function post(x){
   const id=who_(),k=secret(id);if(!k){askKey(pal());return false}
@@ -781,7 +865,7 @@ const hello=l=>{if(l?.ck&&!document.hidden)tell(l,{k:'hi'})};
 const refresh=()=>{if(step==='open')draw();showSeen()};
 let state='';
 setInterval(()=>{alive();Object.values(links).forEach(hello);const s=pals.map(p=>online(p.id)).join();if(s!==state){state=s;refresh()}flush();share()},4000);
-addEventListener('pagehide',()=>Object.values(links).forEach(l=>l.ck&&tell(l,{k:'bye'})));
+addEventListener('pagehide',()=>{if(tel)vsend(tel.l,'bye',tel.c)});addEventListener('pagehide',()=>Object.values(links).forEach(l=>l.ck&&tell(l,{k:'bye'})));
 async function hear(l,m,c){
   let b;try{m=new Uint8Array(m);b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},l.ck,m.slice(12)))}catch{return}
   if(b[0]===1){
@@ -795,6 +879,7 @@ async function hear(l,m,c){
   const was=online(l.id);l.hi=Date.now();if(o.k==='hi')l.via=c;
   if(!was){hello(l);refresh();flush();setTimeout(share,500)}
   {const p=pals.find(p=>p.id===l.id);if(p&&!(Date.now()-p.visto<6e4))db.doc('friends/'+p.id).update({visto:Date.now()}).catch(()=>{})}
+  if(o.k==='v')return telHear(l,o);
   if(o.k==='c')return got(l,o);
   if(o.k==='cok'){if(raw.some(d=>d.id===o.id&&!d.ok))db.doc('chat/'+o.id).update({ok:true}).catch(()=>{});return}
   if(o.k==='cdel')return unsend(l,o);
