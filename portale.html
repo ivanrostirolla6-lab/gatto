@@ -188,6 +188,7 @@ dialog button[aria-pressed=true],dialog .sure,#kok{background:var(--acid);color:
 .bar label{flex:1 1 100%;display:flex;align-items:center;gap:10px;max-width:520px}
 dialog input{width:100%;height:48px;border-radius:12px;border:0;background:rgb(var(--c8));padding:0 14px;font-size:16px}
 #vmsg{flex-basis:100%;text-align:center;margin:0}#vmsg:empty,#kerr:empty{display:none}
+#rmv{width:min(88vw,340px);border-radius:26px;padding:22px;background:rgb(var(--c7));box-shadow:inset 0 0 0 1.5px rgb(var(--c1));text-align:center}#rmv[open]{display:grid;gap:10px}#rmv h2{margin:0 0 8px;font-size:22px}#rmv button{min-height:54px;border-radius:27px;background:rgb(var(--c8));font-size:18px}#rmv #rmall{background:#ff4d63;color:#07040f;font-weight:700}#rmv #rmno{background:none;min-height:44px}
 #kd{width:min(92vw,420px);border-radius:18px;padding:22px;background:var(--deep)}dialog::backdrop{background:rgb(var(--c13)/0.80)}
 #kd h2{margin:0 0 8px;padding:0;font-size:26px}#kd p{margin:0 0 12px}#kd label{display:block;font-weight:600;margin:12px 0 4px}#kerr{color:var(--acid);margin-top:12px!important}
 .row{display:flex;gap:8px;margin-top:14px;align-items:center}.row b{flex:1;overflow-wrap:anywhere}#kok{flex:1}
@@ -198,6 +199,7 @@ dialog input{width:100%;height:48px;border-radius:12px;border:0;background:rgb(v
 <div class="bar"><div id="who" role="group" aria-label="Chi la vede"></div>
 <p id="vmsg" role="status"></p></div>
 </dialog>
+<dialog id="rmv" aria-labelledby="rmt"><h2 id="rmt"></h2><button id="rmall" type="button">Elimina per tutti</button><button id="rmme" type="button">Elimina per me</button><button id="rmno" type="button">Annulla</button></dialog>
 <dialog id="kd" aria-labelledby="kt"><form id="kf"><h2 id="kt">Amici e chiavi</h2><p id="kp"></p><div id="pals"></div>
 <span id="nb"><label for="pname">Nome dell’amico</label><input id="pname" maxlength="20" autocomplete="off" placeholder="Es. Marco"></span>
 <label for="secretkey">Chiave, uguale per tutti e due</label><input id="secretkey" type="password" autocomplete="off" placeholder="Almeno 8 lettere o numeri" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -358,7 +360,7 @@ $('play').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('g1').onclick=()=>start('g1');$('g2').onclick=()=>start('g2');
 /* nascosto dopo 15 secondi fermi; dopo 20 torna il gioco e per rientrare servono i 3 tocchi */
 let hid=false;
-function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
+function veil(){if(hid||step!=='open')return;hid=true;hide_();for(const d of['view','kd','rmv'])if($(d).open)$(d).close();document.activeElement?.blur?.();shut();$('open').classList.add('hid');$('cover').hidden=false;veilMark()}
 function unveil(){if(!hid)return;hid=false;$('open').classList.remove('hid');$('cover').hidden=true;if(step==='open'){talk();seenPics();bell();telShow()}}
 function veilMark(){if(hid)$('cover').className=ringer&&!tel?'call':waiting>0?'msg':''}
 $('cover').onclick=()=>{idle=Date.now();unveil();secs()};
@@ -384,7 +386,7 @@ function go_(s){
   if(s!=='open')clear_='';unveil();
   if(s!=='open'){$('open').classList.remove('talk','call');for(const x of['foto','chat','video'])$('m'+x).setAttribute('aria-pressed',x==='foto');if(step==='open')drafts[who_()]=$('txt').value;$('txt').value='';armed=''}
   $('play').hidden=true;quit();step=s;$('togame').hidden=s!=='ring';$('gate').hidden=s==='open';$('open').hidden=s!=='open';$('pk').hidden=$('dots').hidden=s!=='pin';
-  if(s!=='open'){for(const d of['view','kd'])if($(d).open)$(d).close();$('rail3').replaceChildren();$('msg').textContent='';$('extra').hidden=true;$('more').setAttribute('aria-expanded',false)}
+  if(s!=='open'){for(const d of['view','kd','rmv'])if($(d).open)$(d).close();$('rail3').replaceChildren();$('msg').textContent='';$('extra').hidden=true;$('more').setAttribute('aria-expanded',false)}
   scrollTo(0,0);
 }
 function nodes(list){
@@ -432,13 +434,15 @@ $('back').onclick=()=>press('b');$('undo').onclick=()=>press('x');
 addEventListener('keydown',e=>{if(step!=='pin'||e.metaKey||e.ctrlKey)return;if(/^\d$/.test(e.key))press(e.key);if(e.key==='Backspace')press('x')});
 $('lock').onclick=toGame; /* Chiudi porta al gioco; dopo 20 secondi fermi succede da solo */$('npin').onclick=()=>ask('new','Scegli il nuovo PIN di 4 cifre');
 $('more').onclick=()=>{const h=$('extra').hidden=!$('extra').hidden;$('more').setAttribute('aria-expanded',!h)};
-const HIDE=15000,IDLE=20000,drafts={};
+const HIDE=15000,IDLE=20000,HIDE_MEDIA=59000,IDLE_MEDIA=HIDE_MEDIA,drafts={};
+/* in Media il gioco torna dopo 59 secondi, senza nascondere prima; altrove si nasconde a 15 e torna a 20 */
+const inMedia_=()=>step==='open'&&!['talk','call'].some(c=>$('open').classList.contains(c)),limit_=()=>inMedia_()?IDLE_MEDIA:IDLE;
 let camera=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>IDLE)toGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide_();if(document.hidden)away=Date.now();else if(camera)camera=false;else if(!busy&&!tel&&step!=='ring'&&step!=='game'&&Date.now()-away>limit_())toGame()});
 /* senza toccare nulla si nasconde e poi torna il gioco; non mentre carica, con la fotocamera aperta o con un video in corso */
 let idle=Date.now();
 /* 15 secondi dentro un amico, 10 nell'anello e nel PIN (poi torna il gioco) */
-const span_=()=>step==='open'?HIDE:10000;
+const span_=()=>inMedia_()?HIDE_MEDIA:step==='open'?HIDE:10000;
 function secs(){
   const n=Math.max(0,Math.ceil((span_()-(Date.now()-idle))/1000)),e=$(step==='open'?'secs':'gsecs'),t=step==='game'||(step!=='open'&&pin===undefined)?'':String(n);
   if(e.textContent!==t)e.textContent=t;e.className=n<=(step==='open'?5:3)?'low':'';
@@ -448,7 +452,7 @@ setInterval(()=>{
   if(step==='game'||document.hidden)return;
   if(gift||step!=='open'&&(pin===undefined||testing))return void(idle=Date.now());
   if(busy||camera||[...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)){idle=Date.now();return secs()}
-  secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open'||still>IDLE)toGame();else veil()}
+  secs();const still=Date.now()-idle;if(still>span_()){if(step!=='open'||still>limit_())toGame();else veil()}
 },250);
 
 /* pannelli */
@@ -577,16 +581,24 @@ $('close').onclick=()=>$('view').close();
 $('view').addEventListener('keydown',e=>{if(/INPUT|VIDEO/.test(e.target.tagName))return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(d)}});
 $('view').addEventListener('close',()=>{halt();rail.replaceChildren()});
 const save=async(r,p)=>{try{await db.doc('media/'+r.id).update(p)}catch{$('vmsg').textContent='Modifica non salvata. Riprova.'}};
-$('del').onclick=async()=>{
-  if(!sure){sure=1;$('del').textContent='Elimina?';$('del').setAttribute('aria-label','Elimina per sempre');$('del').classList.add('sure');return}
-  const r=now();halt();calm();
-  try{
-    wipeOwn(r.id);await db.doc('media/'+r.id).delete();for(const x of[r.asset,r.thumb])if(x)await assets.delete(x).catch(()=>{});
-    space();opened=opened.filter(o=>o.id!==r.id);if(!opened.length)return $('view').close();
-    cur=Math.min(cur,opened.length-1);build();rail.scrollTo({left:cur*rail.clientWidth,behavior:'instant'});meta();
-  }catch{$('vmsg').textContent='Non eliminato. Riprova.'}
+/* eliminare: per tutti o solo da questo telefono */
+let rmT=null;
+function askDel(what,all,me){$('rmt').textContent='Eliminare '+what+'?';$('rmall').hidden=!all;rmT={all,me};$('rmv').showModal()}
+for(const[b,k]of[['rmall','all'],['rmme','me'],['rmno','']])$(b).onclick=async()=>{const f=rmT?.[k];rmT=null;$('rmv').close();if(f)await f()};
+$('rmv').addEventListener('click',e=>{if(e.target===$('rmv')){const b=$('rmv').getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)$('rmv').close()}});
+function dropped(r){
+  opened=opened.filter(o=>o.id!==r.id);if(!$('view').open)return;if(!opened.length)return $('view').close();
+  cur=Math.min(cur,opened.length-1);build();rail.scrollTo({left:cur*rail.clientWidth,behavior:'instant'});meta();
+}
+$('del').onclick=()=>{
+  const r=now();if(!r)return;halt();calm();const run=f=>async()=>{try{await f();space();dropped(r)}catch{$('vmsg').textContent='Non eliminato. Riprova.'}};
+  askDel(r.kind==='video'?'il video':'la foto',(!r.da&&!!r.pals?.length)&&run(()=>delAll(r)),run(()=>delMe(r)));
 };
-
+const hexOf=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(t)))].slice(0,6).map(x=>x.toString(16).padStart(2,'0')).join('');
+async function delRow(r){await db.doc('media/'+r.id).delete();for(const x of[r.asset,r.thumb])if(x)await assets.delete(x).catch(()=>{})}
+/* per tutti: l'ordine di eliminare aspetta nella posta finché l'altro telefono non lo conferma */
+async function delAll(r){await db.doc('gone/'+r.id).set({to:r.pals[0],send:true,m:{t:r.taken,n:r.name,h:await hexOf(r.id)}});wipeOwn(r.id);await delRow(r);flush()}
+async function delMe(r){if(r.da&&r.mid)keep(r.da+r.mid);await delRow(r)}
 /* chiavi: gli elenchi condivisi sono cifrati, li apre solo chi ha la stessa chiave */
 const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const bits=async(k,salt,n,len=256)=>crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:n,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc.encode(k),'PBKDF2',false,['deriveBits']),len);
@@ -640,8 +652,9 @@ function talk(){
     if(m.g)b.innerHTML=art(m.g);else if(m.f){const im=el('img',{src:blob(m.f),alt:'GIF'});im.onload=()=>{if(g.dataset.stick)g.scrollTop=g.scrollHeight};b.append(im)}
     b.append(el('small',{textContent:d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+(my&&!m.ok?m.post?', spedito':', in partenza':'')}));row.append(b);out.push(row);
     { /* il mio messaggio sparisce per tutti e due, il suo solo da questo telefono */
-      const x=el('button',{type:'button',className:'rm'+(armed===m.id?' sure':'')});x.setAttribute('aria-label',armed===m.id?'Conferma: elimina il messaggio':'Elimina messaggio');if(armed===m.id)x.textContent='Elimina?';else x.innerHTML=BIN;
-      x.onclick=async()=>{if(armed!==m.id){armed=m.id;return talk()}x.disabled=true;armed='';try{await db.doc('gone/'+m.id).set({to:id,send:my});if(my)wipeOwn(m.id);await db.doc('chat/'+m.id).delete();flush()}catch{$('cerr').textContent='Non eliminato. Riprova.';talk()}};row.append(x);
+      const x=el('button',{type:'button',className:'rm'});x.setAttribute('aria-label','Elimina messaggio');x.innerHTML=BIN;
+      const run=all=>async()=>{try{await db.doc('gone/'+m.id).set({to:id,send:all});if(all)wipeOwn(m.id);await db.doc('chat/'+m.id).delete();flush()}catch{$('cerr').textContent='Non eliminato. Riprova.'}};
+      x.onclick=()=>askDel('il messaggio',my&&run(true),run(false));row.append(x);
     }
   }
   g.replaceChildren(...out);const stick=low||g.dataset.of!==id||g.dataset.n!=l.length&&l.at(-1)?.w===me;g.dataset.stick=stick?1:'';if(stick)g.scrollTop=g.scrollHeight;g.dataset.of=id;g.dataset.n=l.length;
@@ -918,7 +931,7 @@ async function offer(p,r){
   if(f.size>TOP){note(short(r.name)+' pesa più di 20 MB: non si può mandare.');return'mai'}
   if(!OKTYPE.test(type)){note('Questo formato non si può mandare da qui.');return'mai'}
   if(Object.values(outs).some(o=>o.busy))return note('Aspetta che finisca l’altro invio.');
-  const mid=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''),data=new Uint8Array(await f.arrayBuffer()),o=outs[mid]={mid,l,row:r.id,name:p.name,data,total:Math.ceil(data.length/CH)};
+  const mid=await hexOf(r.id),data=new Uint8Array(await f.arrayBuffer()),o=outs[mid]={mid,l,row:r.id,name:p.name,data,total:Math.ceil(data.length/CH)};
   const head={k:'mm',mid,name:r.name.slice(0,120),type,kind:r.kind,taken:r.taken,total:o.total,size:data.length};
   await tell(l,head);await pause(300);
   await pump(o,[...Array(o.total).keys()]);
@@ -938,7 +951,7 @@ async function pump(o,list){
 function incoming(l,o){
   if(!/^[0-9a-f]{12}$/.test(o.mid)||!OKTYPE.test(o.type)||!/^(image|video)$/.test(o.kind)||!o.type.startsWith(o.kind)||!(o.size>0&&o.size<=TOP)||o.total!==Math.ceil(o.size/CH))return;
   const id=l.id+o.mid,r=ins[id];
-  if(r?.saved||rows.some(x=>x.mid===o.mid))return tell(l,{k:'ok',mid:o.mid});
+  if(r?.saved||had.has(id)||rows.some(x=>x.mid===o.mid))return tell(l,{k:'ok',mid:o.mid});
   if(r||Object.values(ins).filter(x=>!x.done).length>3)return;
   const from=pals.find(p=>p.id===l.id)?.name||'amico';
   ins[id]={id,mid:o.mid,name:String(o.name||'foto').slice(0,120),type:o.type,kind:o.kind,taken:Number.isFinite(o.taken)&&Math.abs(o.taken)<8e15?o.taken:Date.now(),total:o.total,size:o.size,got:Array(o.total),n:0,tries:0,from};
@@ -1011,7 +1024,8 @@ async function mailOut(){
   try{for(const p of pals){
     const l=links[p.id];if(!l?.ck||!l.topic)continue;
     const jobs=[...(msgs[p.id]||[]).filter(m=>m.w==='casa'&&!m.ok).slice(0,20).map(m=>({id:m.id,doc:'chat/'+m.id,done:m.post,make:()=>[{k:'c',t:m.t,g:m.g}]})),
-      ...left(p).filter(r=>r.auto&&small(r)&&!r.bad).sort((a,b)=>a.added-b.added).slice(0,10).map(r=>({id:r.id,doc:'media/'+r.id,done:r.post,make:()=>photo(r)}))];
+      ...left(p).filter(r=>r.auto&&small(r)&&!r.bad).sort((a,b)=>a.added-b.added).slice(0,10).map(r=>({id:r.id,doc:'media/'+r.id,done:r.post,make:()=>photo(r)})),
+      ...gone.filter(g=>g.to===p.id&&g.send).slice(0,15).map(g=>({id:'d'+g.id,doc:'gone/'+g.id,done:g.post,make:()=>[{k:'d',of:g.id,m:g.m||null}]}))];
     for(const j of jobs){
       const to=conns.filter(c=>c.connected&&c.ready?.[l.topic]&&!c.put.has(l.topic+j.id));if(!to.length)continue;
       let list=packed[j.id];if(!list){let x=null;try{x=await j.make()}catch{}if(!x){to.forEach(c=>c.put.add(l.topic+j.id));continue}list=await pack(l,j.id,...x)}
@@ -1043,8 +1057,14 @@ async function mail(l,t,m,c){
 }
 async function opened2(l,id,o,data){
   if(o.k==='c'){if(typeof o.t!=='string')return false;await got(l,{id,t:o.t,g:o.g});return true}
+  if(o.k==='d'){ /* l'amico ha eliminato per tutti una cosa mandata da lui */
+    if(!IDOK.test(o.of||''))return false;for(let i=0;i<25&&!loaded;i++)await pause(200);keep(l.id+o.of);
+    if(!o.m)await unsend(l,{id:o.of});
+    else{const h=String(o.m.h||''),r=rows.find(r=>r.da===l.id&&(r.mid===o.of||r.mid===h))||rows.find(r=>r.da===l.id&&r.taken===o.m.t&&r.name===String(o.m.n).slice(0,120));if(h)keep(l.id+h);if(r){await delRow(r);dropped(r)}}
+    return true;
+  }
   if(o.k==='r'){
-    if(!IDOK.test(o.of||''))return false;const r=rows.find(r=>r.id===o.of);wipeOwn(o.of);
+    if(!IDOK.test(o.of||''))return false;const r=rows.find(r=>r.id===o.of);wipeOwn(o.of);if(gone.some(g=>g.send&&'d'+g.id===o.of)){await db.doc('gone/'+o.of.slice(1)).delete();return true}
     if(r&&!(r.sent||[]).includes(l.id))await db.doc('media/'+r.id).update({sent:[...(r.sent||[]),l.id]});else if(raw.some(d=>d.id===o.of&&!d.ok))await db.doc('chat/'+o.of).update({ok:true});
     return true;
   }
@@ -1061,7 +1081,7 @@ function flush(){
   for(const p of pals){
     const l=links[p.id];if(!l?.ck||!online(p.id))continue;
     for(const m of(msgs[p.id]||[]).filter(m=>m.w==='casa'&&!m.ok).slice(0,15))tell(l,{k:'c',id:m.id,t:m.t,g:m.g});
-    for(const g of gone.filter(g=>g.to===p.id&&g.send).slice(0,15))tell(l,{k:'cdel',id:g.id});
+    for(const g of gone.filter(g=>g.to===p.id&&g.send&&!g.m).slice(0,15))tell(l,{k:'cdel',id:g.id});
   }
 }
 async function got(l,o){
